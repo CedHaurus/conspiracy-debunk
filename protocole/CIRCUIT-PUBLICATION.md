@@ -10,6 +10,8 @@ Ordre obligatoire. Chaque étape est consignée dans un journal de travail daté
 6. **Procédés** : lecture contradictoire des procédés nouveaux ([EVALUATIONS.md](EVALUATIONS.md), partie B).
 7. **Relecture** de chaque retrait et de chaque baisse de gravité : il faut un motif factuel.
 8. **Export** des constats publiables, puis gel des chiffres de référence (une édition datée).
+8 bis. **Archives et horodatage** : copie complète de chaque page vérifiée et capture de chaque passage en cause, puis manifeste SHA-256 horodaté par OpenTimestamps. Aucun texte n'est publié sans archive.
+8 ter. **Double lecture des chiffres globaux** : chaque nouvel échantillon est versé dans le fichier public des échantillons, puis les chiffres sont recalculés ; un chiffre qui change ouvre une nouvelle édition datée.
 9. **Contrôle automatique avant publication.** Aucun point bloquant n'est toléré :
    - un constat grave publié dont la certitude n'est pas « établi » ;
    - un constat retiré dont le texte affiché n'a pas été réécrit ;
