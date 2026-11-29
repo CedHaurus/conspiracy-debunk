@@ -342,7 +342,7 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
     <div class="pied-marque"><a href="/"><img src="/img/logo.webp" width="1200" height="444" alt="Conspiracy Debunk, accueil" loading="lazy"></a>
       <p>Contre-vérification indépendante des publications de Conspiracy Watch, affirmation par affirmation, sources à l'appui.</p></div>
     <nav aria-label="Le site"><h4>Le site</h4><ul><li><a href="/fiches/">Les fiches</a></li><li><a href="/articles/">Les articles</a></li><li><a href="/regles/">Les règles de CW</a></li><li><a href="/face-cachee/">La face cachée</a></li><li><a href="/presse/">CW et la presse</a></li></ul></nav>
-    <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
+    <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/modifications/suivi/">Modifié depuis Conspiracy Debunk</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
     <nav aria-label="Informations"><h4>Informations</h4><ul><li><a href="/mentions-legales/">Mentions légales</a></li><li><a href="/mentions-legales/#droit-de-reponse">Droit de réponse</a></li><li><a href="mailto:contact@conspiracydebunk.info">Contact</a></li><li><a href="/llms.txt">Pour les IA</a></li></ul></nav>
   </div>
   <div class="pied-bas"><span>© {AUJ[:4]} Conspiracy Debunk · Un site de <a href="https://christopheboutry.com/" rel="author">Christophe Boutry</a></span><span>Données sous licence CC BY 4.0 · <a href="https://github.com/CedHaurus/conspiracy-debunk">Code et protocole sur GitHub</a></span></div>
@@ -420,7 +420,7 @@ def bloc_suivi(t):
     p_ = x["passage"]; sha = f' (empreinte SHA-256 <code>{x["sha"][:16]}…</code>)' if x.get("sha") else ""
     return f"""<div class="encadre suivi"><h4>Suivi · Modifié par Conspiracy Watch</h4>
   <p>Conspiracy Watch a modifié {ce} le {quand}.{depuis}</p>{corr}
-  <p class="suivi-note">Nos constats portent sur la version vérifiée le {date_fr(t['verifie_le'])}{" ; ceux que Conspiracy Watch a corrigés depuis sont signalés comme tels" if corr else ""}. Copie de la page modifiée conservée le {date_fr(p_[:4] + "-" + p_[4:6] + "-" + p_[6:8])} à {int(p_[9:11])} h {p_[11:13]}{sha}.</p></div>"""
+  <p class="suivi-note">Nos constats portent sur la version vérifiée le {date_fr(t['verifie_le'])}{" ; ceux que Conspiracy Watch a corrigés depuis sont signalés comme tels" if corr else ""}. Copie de la page modifiée conservée le {date_fr(p_[:4] + "-" + p_[4:6] + "-" + p_[6:8])} à {int(p_[9:11])} h {p_[11:13]}{sha}. <a href="/modifications/suivi/#{t['id']}">Ce qui a changé</a>.</p></div>"""
 
 def lib_mod(m):
     if m["type"] == "ajout CW" and m.get("en_faveur_de_cw") and "mise à jour est signalée" in (m.get("formulation_publication") or ""): return "Ajout signalé"
@@ -525,7 +525,15 @@ for t in fiches:
     def capture(t, a):
         o = NOTRE.get(t["id"]) or {}
         c = next((c for c in o.get("captures", []) if c["aff"] == a["id"] and c.get("fichier")), None)
-        if not c: return ""
+        if not c:
+            if not any(c_["aff"] == a["id"] for c_ in o.get("captures", [])): return ""  # pas encore tenté
+            ex_ = (a.get("extrait") or "").strip()
+            pourquoi = ("Ce constat porte sur un élément absent du texte : il n'y a pas de passage à surligner."
+                        if re.search(r"\babsente?s?\b|^\(fin de |non mentionn|ne mentionne pas|passé sous silence", ex_, re.I) else
+                        "Ce constat porte sur un lien, une image ou une légende, qui ne peut pas être surligné."
+                        if re.match(r"(\[|lien|liens|image|légende|source\s*:|photo|vidéo)", ex_, re.I) else
+                        "Le passage n'a pas été retrouvé mot pour mot dans la page publique (article réservé aux abonnés, formulation différente ou texte modifié depuis).")
+            return f'<p class="capture-absente">{pourquoi} La page complète de Conspiracy Watch a été archivée le {o["date_utc"][:16].replace("T", " à ")} UTC (empreinte SHA-256 <code>{o["sha256"][:16]}…</code>), voir <a href="/preuves/">les preuves</a>.</p>'
         w_, h_ = dim_image(c["fichier"])
         return f'<figure class="capture-cw"><img src="/{c["fichier"]}" loading="lazy" decoding="async"{f' width="{w_}" height="{h_}"' if w_ else ""} alt="Capture du passage sur conspiracywatch.info"><figcaption>Capture de la page de Conspiracy Watch, {o["date_utc"][:16].replace("T", " à ")} UTC. Empreinte SHA-256 de la capture : <code>{c["sha256"][:16]}…</code></figcaption></figure>'
 
@@ -895,7 +903,7 @@ methode = f"""<section class="une etroit"><p class="surtitre">Méthode</p><h1>Co
 <p><b>Trois situations distinctes.</b> Une affirmation contredite par une source de meilleur rang est une <b>erreur</b>. Une affirmation pour laquelle Conspiracy Watch ne donne aucune source et pour laquelle nous n'en avons trouvé aucune, après plusieurs recherches notées, est <b>non étayée</b> : ce n'est pas la preuve qu'elle est fausse. Une affirmation dont nous n'avons pas pu lire ou retrouver la source est <b>invérifiable</b> ou <b>inaccessible</b> : elle n'est comptée ni comme exacte ni comme problématique. Un reproche infirmé en seconde lecture redevient une affirmation exacte et reste dans le calcul.</p>
 {_bloc_concordance()}
 </div>"""
-methode = methode.replace("<h2>Ce que nous comptons</h2>", """<h2>Preuves et archives</h2><p>Chaque page de Conspiracy Watch vérifiée est conservée en copie complète au moment de la vérification, avec ses sources. Chaque passage en cause est capturé et surligné. Les empreintes SHA-256 de tous ces fichiers forment un manifeste, horodaté par <a href="https://opentimestamps.org">OpenTimestamps</a> dans la chaîne Bitcoin : n'importe qui peut vérifier qu'ils existaient à cette date et n'ont pas changé depuis. Voir <a href="/preuves/">les preuves</a>.</p><h2>Ce que nous comptons</h2>""")
+methode = methode.replace("<h2>Ce que nous comptons</h2>", """<h2>Preuves et archives</h2><p>Chaque page de Conspiracy Watch vérifiée est conservée en copie complète et datée. Chaque passage en cause est capturé et surligné. Les empreintes SHA-256 de tous ces fichiers forment un manifeste, horodaté par <a href="https://opentimestamps.org">OpenTimestamps</a> dans la chaîne Bitcoin : n'importe qui peut vérifier qu'ils existaient à cette date et n'ont pas changé depuis. Voir <a href="/preuves/">les preuves</a>.</p><h2>Ce que nous comptons</h2>""")
 from collections import Counter as _C
 _cm = _C(m["type"] for m in MODIFS)
 _sig = [m for m in MODIFS if m["type"] == "signature effacée"]
@@ -909,22 +917,95 @@ def _suivi_liste():
     L = sorted([t for t in fiches if t["id"] in SUIVI], key=lambda t: max(SUIVI[t["id"]]["modifs"]), reverse=True)
     if not L: return ""
     li = "".join(f'<li><a href="{lien(t)}">{e(t["titre"])}</a> : modifié le {dh_fr(max(SUIVI[t["id"]]["modifs"]))}{", en ligne depuis le " + date_fr(SUIVI[t["id"]]["date"][:10]) if SUIVI[t["id"]].get("date") else ""}.</li>' for t in L)
-    return f'<h2>Suivi depuis notre vérification <span class="nb-grp">({len(L)})</span></h2><p class="sous-procedes">Textes vérifiés que Conspiracy Watch a modifiés depuis notre relevé du 25/11/2026. Nous relisons la nouvelle version et nous conservons une copie datée de chaque page.</p><ul class="procedes">{li}</ul>'
+    return f'<h2>Suivi depuis notre vérification <span class="nb-grp">({len(L)})</span></h2><p class="sous-procedes">Textes vérifiés que Conspiracy Watch a modifiés depuis notre relevé du 25/11/2026. Nous relisons la nouvelle version et nous conservons une copie datée de chaque page. Les changements de forme seule ne sont pas listés ici : une date de modification sans changement du texte, ou le remplacement d\'un lecteur vidéo. Nous les relevons aussi, <a href="/modifications/forme/">sur une page à part</a>.</p><ul class="procedes">{li}</ul>'
 modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h1>Ce que Conspiracy Watch change sans le dire</h1>
 <p class="chapo">Sur {nb(V_ARTICLES)} articles modifiés depuis leur publication, {nb(V_FOND_ART)} ont changé sur le fond. Dans trois cas sur quatre ({nb(V_NON_SIGN)} changements sur {nb(V_CHANG)}), rien ne le signale au lecteur.</p></section>
 <div class="etroit">
   <div class="encadre"><p>Le plus souvent, c'est la signature d'un auteur extérieur qui a disparu : {len(_sig)} textes de journalistes ou de chercheurs sont aujourd'hui présentés sans leur auteur. En revanche, nous n'avons trouvé aucun cas où Conspiracy Watch aurait durci après coup une accusation de son propre fait sans le dire. Les ajouts d'accusations viennent des textes intégraux des sources citées.</p></div>
   <h2>Méthode</h2>
   <p>Nous avons comparé la page actuelle de chaque article gratuit avec ses anciennes copies conservées par la Wayback Machine, quand celles-ci différaient : {nb(V_ARTICLES)} articles. Chaque changement retenu a été confirmé par une seconde lecture contradictoire. Les {len(MODIFS)} constats ci-dessous sont ceux qui ont été confirmés, dont {len(_fav)} en faveur de Conspiracy Watch.</p>
+  <p>Les textes modifiés depuis notre relevé du 25/11/2026, sur le fond comme sur la forme, sont suivis sur une page à part : <a href="/modifications/suivi/">ce que Conspiracy Watch a modifié depuis Conspiracy Debunk</a>.</p>
   <p><b>Limites.</b> Une modification faite avant la première copie de la Wayback Machine est invisible. Quand une copie est incomplète, un passage absent n'a jamais été compté comme un ajout. Les articles payants, dont la page actuelle est tronquée, ne sont pas couverts.</p>
   {_grp("Signatures d'auteurs extérieurs retirées", "Des textes repris de Rue89, du Monde, de Libération, de Slate ou du Figaro sont aujourd'hui présentés comme publiés par « La Rédaction » ou par le seul média, sans mention. L'hypothèse la plus probable est une perte lors d'une migration du site, plutôt qu'une appropriation volontaire. Mais pour le lecteur d'aujourd'hui, ces textes ne sont plus attribués à leur auteur.", _sig)}
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_suivi_liste()}
   {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Les six corrections faites depuis notre relevé du 25/11/2026 sont toutes signalées dans le texte. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
+# toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
+DEP = _pj("modifications-depuis.json") or {}
+_txd = {t["id"]: t for t in fiches}
+LIB_NAT = {"fond": "Fond", "typographie": "Typographie", "lecteur vidéo remplacé": "Lecteur vidéo remplacé", "date seule": "Date seule"}
+def _titre_dep(r):
+    t_ = _txd.get(r["id"])
+    return (f'<h3 class="modif-titre">{e(r["titre"])}</h3>' + (f'<p class="modif-fiche"><a href="{lien(t_)}">Voir notre fiche sur ce texte →</a></p>' if t_ else '<p class="modif-fiche">Texte que nous n\'avons pas encore vérifié.</p>'))
+def _sig_dep(r):
+    if not r["mentions"]: return ""
+    return "date" if all(re.fullmatch(r"\(?dernière mise à jour le [\d/]+\)?", m_.strip(), re.I) for m_ in r["mentions"]) else "note"
+def court(t_, n_):
+    return t_ if len(t_) <= n_ else t_[:n_].rsplit(" ", 1)[0] + " …"
+def _phr(L, n=40):
+    return "".join(f"<li>{e(s_)}</li>" for s_ in L[:n]) + (f"<li>… et {len(L) - n} autres phrases</li>" if len(L) > n else "")
+def _bloc_dep(r):
+    nat = r["nature"]; fond_ = nat == "fond"
+    if fond_: sig = {"note": '<span class="badge ras">Note explicative</span>', "date": '<span class="badge moyenne">Date de mise à jour seulement</span>'}.get(_sig_dep(r), '<span class="badge moyenne">Sans mention</span>')
+    else: sig = '<span class="badge neutre">Texte inchangé</span>' if nat != "typographie" else '<span class="badge neutre">Sens inchangé</span>'
+    t_ = _txd.get(r["id"])
+    quand = f'Modifié le {dh_fr(r["modifie"])}' + (f', en ligne depuis le {date_fr(r["date"][:10])}' if r.get("date") else "") + "."
+    h_ = [f'<article class="affirmation modif" id="{e(r["id"])}"><div class="tete"><span class="badge neutre">{LIB_NAT.get(nat, e(nat))}</span>{sig}</div>{_titre_dep(r)}<p class="suivi-note">{quand}</p>']
+    for c_ in r.get("corrections") or []:
+        h_.append(f'<div class="constat"><h4>Ce qui est démontré</h4><p>{e(c_["formulation"])}</p></div>')
+    if nat == "date seule":
+        h_.append("<p>La page est identique, caractère pour caractère, à notre copie du 25/11/2026. Seule la date de modification a changé.</p>")
+    elif nat == "lecteur vidéo remplacé":
+        h_.append("<p>Un encart qui citait une vidéo TikTok de Conspiracy Watch, avec sa légende, est devenu un lecteur de la même vidéo. La légende disparaît de la page ; aucune phrase du texte ne change.</p>")
+    elif nat == "typographie":
+        h_.append("<p>Seule la typographie a changé (accents des capitales, apostrophes, guillemets) : le sens du texte est le même.</p>")
+    if r.get("titre_avant"): h_.append(f'<p><b>Titre avant :</b> {e(r["titre_avant"])}</p>')
+    if r.get("lien_avant"): h_.append(f'<p><b>Adresse avant :</b> {e(r["lien_avant"])}</p>')
+    if r["mentions"]:
+        h_.append("<p><b>Mention de Conspiracy Watch :</b></p>" + "".join(f"<blockquote>{e(m_)}</blockquote>" for m_ in r["mentions"]) + ("<p>Seule la date de mise à jour a changé : rien n'indique au lecteur ce qui a été modifié.</p>" if _sig_dep(r) == "date" else ""))
+    elif fond_:
+        h_.append("<p><b>Mention de Conspiracy Watch :</b> aucune. Rien n'indique au lecteur que le texte a changé.</p>")
+    cs = r.get("constats") or []; tch = [c_ for c_ in cs if c_["touche"]]
+    if not cs: h_.append("<p><b>Nos constats :</b> aucun constat publié sur ce texte.</p>")
+    elif not tch: h_.append(f'<p><b>Nos constats :</b> {"aucun de nos " + str(len(cs)) + " constats n’est touché" if len(cs) > 1 else "notre constat n’est pas touché"}.</p>')
+    else:
+        dem = len(r.get("corrections") or [])
+        h_.append(f'<p><b>Nos constats :</b> {len(tch)} sur {len(cs)} {"porte" if len(tch) == 1 else "portent"} sur un passage modifié{" ; la correction est démontrée ci-dessus" if dem else " ; nous relisons la nouvelle version, et nos constats portent sur celle du 25/11/2026"}.</p><ul class="sources">' + "".join(f'<li>{badge_gravite(c_["gravite"])} « {e(court(c_["extrait"] or "", 220))} »</li>' for c_ in tch) + "</ul>")
+    if r["retire"] or r["ajoute"]:
+        h_.append(f'<details><summary>Le détail : {len(r["retire"])} phrase{"s" if len(r["retire"]) > 1 else ""} retirée{"s" if len(r["retire"]) > 1 else ""}, {len(r["ajoute"])} ajoutée{"s" if len(r["ajoute"]) > 1 else ""}</summary>'
+                  + (f'<p><b>Retiré :</b></p><ul>{_phr(r["retire"])}</ul>' if r["retire"] else "") + (f'<p><b>Ajouté :</b></p><ul>{_phr(r["ajoute"])}</ul>' if r["ajoute"] else "") + "</details>")
+    h_.append(f'<ul class="sources"><li><a href="{e(r["lien"])}" rel="nofollow noopener">Page actuelle sur conspiracywatch.info</a></li></ul></article>')
+    return "\n".join(h_)
+_dt = DEP.get("textes") or []
+_df = [r for r in _dt if r["nature"] == "fond"]
+_dfn = [r for r in _df if _sig_dep(r) == "note"]; _dfd = [r for r in _df if _sig_dep(r) == "date"]; _dfa = [r for r in _df if not r["mentions"]]
+_dforme = [r for r in _dt if r["nature"] != "fond"]
+_pd = DEP.get("passage", "")
+_empd = "".join(f'<li><code>{e(f_)}</code> : <code>{h_[:16]}…</code></li>' for f_, h_ in sorted((DEP.get("empreintes") or {}).items()) if "-content-" in f_)
+_nid = sum(1 for f_ in (DEP.get("empreintes") or {}) if "-id-" in f_)
+def _liste_simple(L, champ_date="modifie", txt="modifié le"):
+    return "<ul class=\"procedes\">" + "".join(f'<li><a href="{lien(_txd[r["id"]]) if r["id"] in _txd else e(r["lien"])}">{e(r["titre"])}</a>{(" : " + txt + " " + dh_fr(r[champ_date]) + ".") if r.get(champ_date) else ("" if r["titre"].rstrip()[-1:] in "!?." else ".")}</li>' for r in L) + "</ul>"
+suivi_p = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h1>Ce que Conspiracy Watch a modifié depuis Conspiracy Debunk</h1>
+<p class="chapo">Depuis notre relevé du 25/11/2026, deux jours avant la mise en ligne de ce site, Conspiracy Watch a modifié {len(_dt)} de ses textes : {len(_df)} sur le fond et {len(_dforme)} sur la forme seulement. Sur les {len(_df)} changements de fond, {len(_dfn)} portent une note qui explique la modification, {len(_dfd)} seulement une nouvelle date de mise à jour, et {len(_dfa)} aucune mention. Un texte a été supprimé.</p></section>
+<div class="etroit">
+  <div class="encadre"><p>Pour chaque texte : ce qui a changé, si Conspiracy Watch le signale, et si nos constats sont concernés. Quand une correction porte sur un de nos constats et qu'elle a été confirmée par une seconde lecture, elle est donnée sous « Ce qui est démontré ». Le détail des phrases retirées et ajoutées est déplié sous chaque texte.</p></div>
+  <h2>Textes modifiés <span class="nb-grp">({len(_dt)})</span></h2>
+  {"".join(_bloc_dep(r) for r in _dt) if _dt else "<p>Aucune modification relevée.</p>"}
+  {('<h2>Textes supprimés <span class="nb-grp">(' + str(len(DEP.get("supprimes") or [])) + ')</span></h2><p class="sous-procedes">Présents dans notre copie du 25/11/2026, ils ne sont plus en ligne.</p>' + _liste_simple(DEP["supprimes"])) if DEP.get("supprimes") else ""}
+  {('<h2>Publiés après notre relevé <span class="nb-grp">(' + str(len(DEP.get("nouveaux") or [])) + ')</span></h2><p class="sous-procedes">Ces textes n’existaient pas le 25/11/2026 : leurs retouches éventuelles ne sont pas comptées.</p>' + _liste_simple(DEP["nouveaux"], "date", "publié le")) if DEP.get("nouveaux") else ""}
+  <h2>Méthode et preuves</h2>
+  <p>Relevé {("du " + dh_fr(_pd)) if _pd else ""} : tous les articles et toutes les notices dont la date de modification est postérieure au 25/11/2026 à 0 h, lus par l’API publique du site de Conspiracy Watch, puis comparés à notre copie du 25/11/2026. Les encarts de vidéos TikTok sont mis à part pour ne pas confondre un changement de lecteur avec un changement du texte. Un constat est dit concerné quand son passage a été retiré ou réécrit ; ce repérage est automatique, et chaque correction démontrée a eu une seconde lecture.</p>
+  <p>{len(DEP.get("modifies_avant_releve") or [])} textes modifiés le 25/11/2026 sont identiques à notre copie : la modification est antérieure à notre relevé, ils ne sont pas comptés.</p>
+  <p>Les réponses de l’API sont conservées telles quelles. Empreintes SHA-256 des textes modifiés :</p>
+  <ul>{_empd}</ul>
+  <p>Les {_nid} listes d’identifiants qui servent à repérer les textes supprimés sont conservées et horodatées de la même façon.</p>
+  <p>Comme les autres copies de pages, elles ne sont pas publiées, mais elles sont communiquées sur demande motivée (voir <a href="/preuves/">Preuves et archives</a>). Les modifications plus anciennes, retrouvées grâce à la Wayback Machine, sont sur la page <a href="/modifications/">Modifications</a>.</p>
+</div>"""
+ecrire("/modifications/suivi/", page("/modifications/suivi/", "Ce que Conspiracy Watch a modifié depuis Conspiracy Debunk · Conspiracy Debunk", f"{len(_dt)} textes modifiés par Conspiracy Watch depuis le 25/11/2026, fond et forme : ce qui a changé, ce qui est signalé, ce qui est démontré.", suivi_p))
+ecrire("/modifications/forme/", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="' + SITE + '/modifications/suivi/"><meta http-equiv="refresh" content="0; url=/modifications/suivi/"><title>Page déplacée</title></head><body><p>Cette page a été remplacée par <a href="/modifications/suivi/">Ce que Conspiracy Watch a modifié depuis Conspiracy Debunk</a>.</p></body></html>')
 # ---------------------------------------------------------------- la presse
 if PRESSE_CH:
     _K = PRESSE_CH; _tx = {t["id"]: t for t in fiches}; _ad = {a["id"]: a for a in affs}
@@ -1057,10 +1138,20 @@ def _lib_man(m):
     h = m[10:-4]; nlig = sum(1 for l in open(os.path.join(pub, m), encoding="utf-8") if not l.startswith("#"))
     return f"{int(h[6:8])} {DATES_FR[int(h[4:6])-1]} {h[:4]} à {h[9:11]}:{h[11:13]} UTC", nlig
 lis = "".join((lambda d, n: f'<li><strong>Manifeste du {d}</strong> ({nb(n)} fichiers) : <a href="/preuves/{m}">manifeste</a> · <a href="/preuves/{m}.ots">preuve OpenTimestamps</a> · empreinte SHA-256 <code>{hashlib.sha256(open(os.path.join(pub, m), "rb").read()).hexdigest()}</code></li>')(*_lib_man(m)) for m in mans) or "<li>Premier manifeste en cours de constitution.</li>"
+_mans_h = sorted(re.findall(r"MANIFESTE-(\d{8}T\d{4})Z\.txt$", x_)[0] for x_ in os.listdir(os.path.join(ICI, "static", "preuves")) if re.search(r"MANIFESTE-\d{8}T\d{4}Z\.txt$", x_))
+_dern = (f"{_mans_h[-1][:4]}-{_mans_h[-1][4:6]}-{_mans_h[-1][6:8]}T{_mans_h[-1][9:11]}:{_mans_h[-1][11:13]}") if _mans_h else ""
+_n_arch = sum(1 for t in verifies if t["id"] in NOTRE and NOTRE[t["id"]].get("date_utc", "")[:16] <= _dern)
+_n_src = sum(1 for k_ in NOTRE if not re.fullmatch(r"[AN]\d+", str(k_)))
+_etat_arch = (f"<p><b>État de l'archive :</b> {nb(_n_arch)} des {nb(n_verif)} textes vérifiés sont archivés et horodatés."
+              + (" Les textes vérifiés depuis le dernier manifeste sont en cours d'archivage ; ils seront couverts par le prochain manifeste." if _n_arch < n_verif else "") + "</p>")
+_man_coll = next((m_ for m_ in sorted(mans, reverse=True) if "  collecte-site-" in open(os.path.join(pub, m_), encoding="utf-8").read()), None)
+_etat_arch += ("<p><b>Collecte complète du site :</b> en plus de ces copies, le site de Conspiracy Watch a été collecté en entier le 26 novembre 2026, au format d'archivage du web (WARC) : les 3 166 articles alors en ligne, et 1 165 versions antérieures tirées de la Wayback Machine. Tout texte en ligne à cette date y figure, dans son état du 26 novembre. "
+               + (f"Les empreintes de cette collecte sont dans le manifeste du {_lib_man(_man_coll)[0]}.</p>" if _man_coll else "Ses empreintes seront inscrites dans le prochain manifeste.</p>"))
 preuves = f"""<section class="une etroit"><p class="surtitre">Preuves</p><h1>Archives et horodatage</h1>
 <p class="chapo">Ce que nous avons vérifié est conservé, daté et infalsifiable.</p></section>
 <div class="etroit preambule">
-<p>Au moment de chaque vérification, nous conservons une copie complète de la page de Conspiracy Watch et des sources citées, et nous capturons chaque passage en cause. Le manifeste liste l'empreinte SHA-256 de chacun de ces fichiers. Son empreinte est inscrite dans la chaîne Bitcoin par OpenTimestamps : la date ne peut pas être antidatée, et le moindre changement d'un fichier se verrait.</p>
+<p>Pour chaque texte vérifié, nous conservons une copie complète et datée de la page de Conspiracy Watch, et nous capturons chaque passage en cause. Pour les premiers textes vérifiés, les sources citées ont aussi été copiées ({nb(_n_src)} pages). Le manifeste liste l'empreinte SHA-256 de chacun de ces fichiers. Son empreinte est inscrite dans la chaîne Bitcoin par OpenTimestamps : la date ne peut pas être antidatée, et le moindre changement d'un fichier se verrait.</p>
+{_etat_arch}
 <ul>{lis}</ul>
 <h2>Vérifier soi-même</h2><p>Télécharger le manifeste et sa preuve <code>.ots</code>, puis : <code>ots verify MANIFESTE.txt.ots</code> (client <a href="https://github.com/opentimestamps/opentimestamps-client">opentimestamps-client</a>), ou déposer les deux fichiers sur <a href="https://opentimestamps.org">opentimestamps.org</a>. Les copies complètes des pages, protégées par le droit d'auteur de leurs éditeurs, ne sont pas publiées. Elles sont communiquées sur demande motivée, notamment à la justice ; leur empreinte permet de vérifier qu'elles n'ont pas été modifiées.</p>
 <p>Nous indiquons aussi, quand elle existe, la copie la plus proche conservée par la Wayback Machine d'Internet Archive, un tiers indépendant.</p>
@@ -1328,7 +1419,7 @@ for racine, dossiers, fichiers_ in os.walk(os.path.join(ICI, "static")):
         src = os.path.join(racine, f); rel = os.path.relpath(src, os.path.join(ICI, "static"))
         dst = os.path.join(SORTIE, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
 
-urls = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/"] + [lien(t) for t in fiches]
+urls = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/modifications/suivi/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/"] + [lien(t) for t in fiches]
 ecrire("/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
        "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{AUJ}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 llms = [f"# Conspiracy Debunk", "", "> Contre-vérification indépendante, affirmation par affirmation, des publications de Conspiracy Watch (conspiracywatch.info). Chaque verdict cite des sources publiques. Site en français.", "",

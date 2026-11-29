@@ -124,6 +124,7 @@ footer.site a{color:var(--encre)}
 @media (max-width:640px){body{font-size:18px}.entete .logo img{width:190px}.graph .ligne{grid-template-columns:120px 1fr 54px}.une{padding-top:36px}nav.principal ul{gap:18px}}
 .capture-cw{margin:0 0 16px;border:1px solid var(--gris-clair)}
 .capture-cw img{display:block;width:100%;height:auto}
+.capture-absente{margin:0 0 16px;font-size:13px;line-height:1.45;color:var(--gris);padding:8px 12px;background:var(--fond-doux);border-left:3px solid var(--gris-clair)}
 .capture-cw figcaption{font-size:13px;line-height:1.4;color:var(--gris);padding:8px 12px;background:var(--fond-doux)}
 .preuve{font-size:15px;color:var(--gris);margin:-8px 0 18px}
 .empreinte{font:600 11px/1 var(--titre);text-transform:uppercase;color:var(--ok);margin-left:6px}
