@@ -110,12 +110,7 @@ for a in affs: a["pub"] = (a.get("publiable") == "oui")
 # verdicts hors nomenclature (cas isolés du registre) ramenés à la catégorie publiée la plus proche, pour que tous les totaux concordent
 VERDICT_NORM = {"information non mise à jour": "périmé", "citation introuvable dans la source": "source qui ne dit pas cela", "lien non déclaré": "incomplet"}
 for a in affs: a["verdict"] = VERDICT_NORM.get(a["verdict"], a["verdict"])
-_man = os.path.join(PROJET, "publication", "ajouts-manuels.json")
-if os.path.exists(_man):  # ajouts manuels, seulement s'ils ne sont pas encore au registre
-    _deja = {(a["texte_id"], (a.get("extrait") or "")[:60]) for a in affs}
-    for m in json.load(open(_man, encoding="utf-8")):
-        if m.get("registre_id") or (m["texte_id"], (m.get("extrait") or "")[:60]) in _deja or m.get("id") == "M1": continue
-        affs.append(dict(m, pub=True, lot="manuel"))
+# Tout constat publié vient du registre, après seconde lecture : aucun ajout hors registre.
 for m in MODIFS:  # seules les copies publiques (Wayback) sont affichées ; les chemins internes restent privés
     m["caps"] = re.findall(r"https?://[^\s\"',\]]+", m.get("captures") or "")
 # constats corrigés par CW après signalement (lot SUIVI : « aff. 7652 »)
@@ -262,6 +257,24 @@ HISTORIQUE_CHIFFRES = [
     ("Textes sans contradictoire", "82 %", "82 %", "Inchangé : la seconde mesure donne 81,4 % sur le nouveau lot."),
     ("Textes avec un procédé rhétorique confirmé", "32 %", "29,3 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
 ]
+import recalculer_chiffres as _rc
+_ech_f = os.path.join(PROJET, "publication", "double-lecture-echantillons.json")
+ECH = json.load(open(_ech_f, encoding="utf-8")) if os.path.exists(_ech_f) else None
+RECALC, KAPPA = {}, []
+if ECH:
+    for _nom, (_cas, _el) in _rc.CHIFFRES.items():
+        _N = _D = 0.0
+        for _e in ECH["echantillons"]:
+            _n, _d = _rc.totaux(_e, "seconde_lecture", _cas, _el); _N += _n; _D += _d
+        RECALC[_nom] = 100 * _N / _D
+    for _e in ECH["echantillons"]:
+        _T = _e["textes"]; _S = _rc.SANS_CONTRADICTOIRE
+        _pc = [(t["premiere_lecture"]["reponse_personne"] in _S, t["seconde_lecture"]["reponse_personne"] in _S) for t in _T
+               if "sans objet" not in (t["premiere_lecture"]["reponse_personne"], t["seconde_lecture"]["reponse_personne"])]
+        _pl = [(t["premiere_lecture"]["liens_interet"], t["seconde_lecture"]["liens_interet"]) for t in _T]
+        KAPPA.append((_e["date"], _rc.kappa(_pc), _rc.kappa(_pl)))
+    for _nom, _v in (("sans contradictoire", ED["contr"]), ("liens d'intérêt non déclarés", ED["liens"])):
+        if round(RECALC[_nom]) != _v: print(f"ATTENTION : {_nom} recalculé à {RECALC[_nom]:.1f} %, affiché {_v} %", file=sys.stderr)
 HISTORIQUE_WAYBACK = "https://web.archive.org/web/20261128110415/https://conspiracydebunk.info/"
 
 # ---------------------------------------------------------------- gabarit
@@ -843,6 +856,11 @@ page_liste("/articles/", "Les articles", "Les articles vérifiés", f"{nb(nb_a)}
 page_liste("/textes/", "Tous les textes", "Tous les textes vérifiés", "Fiches et articles de Conspiracy Watch, vérifiés affirmation par affirmation.", "", [G_TYPE_T, G_GRAV, G_PROB, G_PROC, G_AUTO], None, g_themes(("Fiche personnalité", "Fiche média", "Article")))
 
 # ---------------------------------------------------------------- pages fixes
+def _bloc_concordance():
+    if not KAPPA: return ""
+    _li = "".join(f"<li>Échantillon du {date_fr(d_)} : contradictoire, accord {fr(100 * c_[0], 0)}&nbsp;%, kappa {fr(c_[1], 2)} ({c_[2]} textes) ; liens d'intérêt, accord {fr(100 * l_[0], 0)}&nbsp;%, kappa {fr(l_[1], 2)} ({l_[2]} textes).</li>" for d_, c_, l_ in KAPPA)
+    return (f'<p id="double-lecture"><b>Double lecture à l\'aveugle des chiffres globaux.</b> Les chiffres « sans contradictoire » et « liens d\'intérêt non déclarés » sont mesurés sur des échantillons de 120 textes tirés au sort, stratifiés selon la première lecture. Un second agent refait l\'évaluation sans connaître la première ; les taux publiés sont ceux de la seconde lecture, pondérés par l\'effectif de chaque strate. La concordance entre les deux lectures, mesurée par le kappa de Cohen, est modérée à bonne :</p><ul>{_li}</ul>'
+            f'<p>Les échantillons (identifiants, strates, les deux évaluations) sont dans les <a href="/donnees/">données ouvertes</a>, et le script qui recalcule ces chiffres et ces kappas est <a href="https://github.com/CedHaurus/conspiracy-debunk/blob/main/site/recalculer_chiffres.py">public</a>.</p>')
 methode = f"""<section class="une etroit"><p class="surtitre">Méthode</p><h1>Comment nous vérifions</h1>
 <p class="chapo">La même méthode, appliquée de la même façon à chaque texte.</p></section>
 <div class="etroit preambule">
@@ -873,6 +891,9 @@ methode = f"""<section class="une etroit"><p class="surtitre">Méthode</p><h1>Co
 <p><b>Édition en vigueur : {date_fr(ED['date'])}</b>, sur {nb(ED['textes'])} textes vérifiés. Valeurs précédentes : celles de l'accueil le 28/11/2026 au matin, <a href="{HISTORIQUE_WAYBACK}" rel="nofollow noopener">conservées par la Wayback Machine</a> (copie de 11 h 04 UTC).</p>
 <div class="tableau-defile"><table class="tableau"><thead><tr><th>Chiffre</th><th>Avant (28/11, matin)</th><th>Édition du {date_fr(ED['date'])}</th><th>Pourquoi</th></tr></thead><tbody>{"".join(f"<tr><td>{a}</td><td>{b}</td><td><b>{c}</b></td><td>{d}</td></tr>" for a, b, c, d in HISTORIQUE_CHIFFRES)}</tbody></table></div>
 <h2>Ce que nous comptons</h2><p>Les pourcentages « problématiques » sont calculés sur les affirmations tranchées, sans les invérifiables. Les erreurs au sens strict regroupent : erreur, source contraire et citation tronquée.</p>
+<p><b>Sur quelles affirmations.</b> Nous ne relevons pas toutes les phrases d'un texte : nous retenons les affirmations vérifiables à enjeu, par ordre de priorité (justice, qualifications visant une personne, citations, chiffres, fonctions et dates), dans la limite de 25 par fiche et 15 par article. Nos taux décrivent donc ces affirmations à enjeu, celles qui engagent le plus Conspiracy Watch. Ils ne sont pas une estimation du taux d'erreur de toutes les phrases qu'il publie. Vérifier 100 % des textes d'une période ne veut pas dire avoir vérifié 100 % de leurs phrases.</p>
+<p><b>Trois situations distinctes.</b> Une affirmation contredite par une source de meilleur rang est une <b>erreur</b>. Une affirmation pour laquelle Conspiracy Watch ne donne aucune source et pour laquelle nous n'en avons trouvé aucune, après plusieurs recherches notées, est <b>non étayée</b> : ce n'est pas la preuve qu'elle est fausse. Une affirmation dont nous n'avons pas pu lire ou retrouver la source est <b>invérifiable</b> ou <b>inaccessible</b> : elle n'est comptée ni comme exacte ni comme problématique. Un reproche infirmé en seconde lecture redevient une affirmation exacte et reste dans le calcul.</p>
+{_bloc_concordance()}
 </div>"""
 methode = methode.replace("<h2>Ce que nous comptons</h2>", """<h2>Preuves et archives</h2><p>Chaque page de Conspiracy Watch vérifiée est conservée en copie complète au moment de la vérification, avec ses sources. Chaque passage en cause est capturé et surligné. Les empreintes SHA-256 de tous ces fichiers forment un manifeste, horodaté par <a href="https://opentimestamps.org">OpenTimestamps</a> dans la chaîne Bitcoin : n'importe qui peut vérifier qu'ils existaient à cette date et n'ont pas changé depuis. Voir <a href="/preuves/">les preuves</a>.</p><h2>Ce que nous comptons</h2>""")
 from collections import Counter as _C
@@ -1224,10 +1245,23 @@ for nom, rows, _d in TABLES:
     _c.execute(f"create table {nom} ({', '.join(c + (' primary key' if c == 'id' else '') for c in cols)})")
     _c.executemany(f"insert into {nom} values ({','.join('?' * len(cols))})", [[r.get(c) for c in cols] for r in rows])
 _c.commit(); _c.close(); FICHIERS.append("conspiracydebunk.sqlite")
+# chiffres de référence (édition figée) et échantillons de la double lecture à l'aveugle
+_CLES_REF = ["date_gel", "textes_verifies", "affirmations", "exactes_pct", "problemes_pct_des_tranchees", "erreurs_strictes_pct_des_tranchees",
+             "constats_publiables", "constats_publiables_par_gravite", "textes_avec_probleme_moyen_ou_grave", "procedes_publiables", "textes_avec_procede_confirme_pct"]
+_ref = {k: FIGES[k] for k in _CLES_REF if k in FIGES}
+_ref.update(sans_contradictoire_pct=ED["contr"], liens_non_declares_pct=ED["liens"],
+            note="Chiffres de référence du site, arrêtés à date_gel. Les deux derniers sont mesurés en double lecture à l'aveugle sur échantillon : voir double-lecture-echantillons.json.")
+with open(os.path.join(_dd, "chiffres-reference.json"), "w", encoding="utf-8") as f: json.dump({**_entete, **_ref}, f, ensure_ascii=False, indent=1)
+FICHIERS.append("chiffres-reference.json")
+if ECH:
+    with open(os.path.join(_dd, "double-lecture-echantillons.json"), "w", encoding="utf-8") as f: json.dump({**_entete, **ECH}, f, ensure_ascii=False, indent=1)
+    FICHIERS.append("double-lecture-echantillons.json")
 _lis = [f"# Conspiracy Debunk : données ouvertes", "", f"Export du {MAJ}, régénéré à chaque mise à jour du site.", "", f"**Licence : {LICENCE}.**", "",
         f"**Crédit obligatoire :** toute réutilisation doit mentionner « {CREDIT} ».", ""]
 for nom, rows, desc in TABLES:
     _lis += [f"## {nom} ({len(rows)} lignes)", "", desc, "", "| Colonne | Contenu |", "|---|---|"] + [f"| {c} | {d} |" for c, d in COLONNES[nom]] + [""]
+_lis += ["## chiffres-reference.json", "", f"Les chiffres de référence affichés sur le site, arrêtés au {date_fr(ED['date'])}.", "",
+         "## double-lecture-echantillons.json", "", "Les deux échantillons de 120 textes de la double lecture à l'aveugle (contradictoire, liens d'intérêt) : identifiant et adresse du texte, strate du tirage avec son effectif, première et seconde évaluation. Le script https://github.com/CedHaurus/conspiracy-debunk/blob/main/site/recalculer_chiffres.py recalcule à partir de ce seul fichier les taux publiés et le kappa de Cohen entre les deux lectures.", ""]
 _lis += ["## Ce qui n'est pas publié", "", "Le texte des articles de Conspiracy Watch (droit d'auteur) : seuls de courts passages sont cités, au titre de la courte citation, et seulement quand ils sont critiqués ; le passage des affirmations exactes n'est pas repris. Les notes de travail des vérificateurs, les problèmes infirmés par la seconde lecture, et les évaluations par texte (contradictoire, liens d'intérêt) qui n'ont eu qu'une lecture. Les chiffres globaux de contradictoire et de liens d'intérêt viennent d'une double lecture à l'aveugle sur échantillon (voir la méthode).", ""]
 with open(os.path.join(_dd, "LISEZMOI.md"), "w", encoding="utf-8") as f: f.write("\n".join(_lis))
 FICHIERS.append("LISEZMOI.md")
@@ -1245,7 +1279,7 @@ donnees = f"""<section class="une etroit"><p class="surtitre">Données ouvertes<
 <div class="wrap donnees">
   <div class="dl-tete">
     <div><p>Le registre réunit les {nb(len(X_TEXTES))} textes du site de Conspiracy Watch, les {nb(len(X_AFF))} affirmations publiées (exactes, non tranchées et {nb(n_prob)} constats confirmés par une seconde lecture ; les {nb(n_non_retenu)} reproches que la seconde lecture n’a pas confirmés ne sont pas publiés), les {nb(len(X_PROC))} procédés rhétoriques confirmés et les {nb(len(X_MOD))} modifications relevées. Il est <strong>régénéré à chaque mise à jour du site</strong> : export du {MAJ}.</p>
-      <p><a class="dl dl-grand" href="/donnees/conspiracydebunk.sqlite" download>Télécharger la base complète (SQLite) <small>{_taille(_tz["conspiracydebunk.sqlite"])}</small></a> <a class="dl" href="/donnees/LISEZMOI.md">Lisez-moi</a> <a class="dl" href="/donnees/SHA256SUMS.txt">Empreintes SHA-256</a></p></div>
+      <p><a class="dl dl-grand" href="/donnees/conspiracydebunk.sqlite" download>Télécharger la base complète (SQLite) <small>{_taille(_tz["conspiracydebunk.sqlite"])}</small></a> <a class="dl" href="/donnees/LISEZMOI.md">Lisez-moi</a> <a class="dl" href="/donnees/chiffres-reference.json" download>Chiffres de référence</a> <a class="dl" href="/donnees/double-lecture-echantillons.json" download>Échantillons de double lecture</a> <a class="dl" href="/donnees/SHA256SUMS.txt">Empreintes SHA-256</a></p></div>
     <div class="encadre credit"><h4>Licence et crédit</h4><p>Les données sont publiées sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="license">CC BY 4.0</a>. Vous pouvez les copier, les analyser, les republier, y compris à des fins commerciales, <strong>à condition de créditer leur auteur</strong> :</p>
       <p class="credit-texte">Source : Christophe Boutry, Conspiracy Debunk (conspiracydebunk.info)</p>
       <p>avec un lien vers ce site. La mention figure aussi dans chaque fichier.</p></div>

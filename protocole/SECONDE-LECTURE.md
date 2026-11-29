@@ -35,3 +35,13 @@ Objectif : décider, pour chaque affirmation, si le constat du premier vérifica
 ```
 
 **Formulation publiée** : une à deux phrases neutres, « ce que dit Conspiracy Watch / ce que dit la source ». Vocabulaire : erreur, omission, citation tronquée, source qui ne dit pas cela, information non mise à jour, lien non déclaré. Jamais « mensonge », « manipulation », « propagande », ni intention prêtée. Ne pas reprendre ni amplifier les accusations visant la personne : parler de ce que Conspiracy Watch écrit.
+
+
+## Constats graves et qualifications visant une personne : pas de plafond de recherche
+
+Les plafonds de lectures web (3 en seconde lecture, 3 sauts pour remonter une chaîne de sources) **ne s'appliquent pas** quand le constat envisagé est **grave**, ou porte sur une **affaire judiciaire** ou sur une **qualification qui atteint une personne nommée** (« antisémite », « complotiste », « négationniste », « extrême droite »…). On remplace le plafond par un **critère de suffisance** : on ne conclut à un problème que si
+1. la source primaire a été cherchée (décision de justice, Journal officiel, texte, vidéo ou publication d'origine) ;
+2. au moins trois recherches distinctes sont notées dans `note` (expression exacte, source d'origine, presse) ;
+3. les liens, captures et vidéos fournis par Conspiracy Watch ont été ouverts.
+
+Si l'une de ces conditions manque, la certitude reste `probable` et le constat ne peut pas être `grave`.

@@ -17,7 +17,7 @@ Le site ne prend parti ni pour ni contre les personnes dont parle Conspiracy Wat
 
 ## Ce que nous avons trouvé
 
-Chiffres de référence arrêtés au 28 novembre 2026, sur 2 351 textes vérifiés. Ils ne changent qu'à une nouvelle édition datée (voir la [méthode](https://conspiracydebunk.info/methode/)).
+Chiffres de référence arrêtés au 28 novembre 2026, sur 2 351 textes vérifiés. Ils portent sur les affirmations vérifiables à enjeu retenues dans chaque texte (justice, qualifications, citations, chiffres), pas sur toutes ses phrases. Ils ne changent qu'à une nouvelle édition datée (voir la [méthode](https://conspiracydebunk.info/methode/)).
 
 | | |
 |---|---|
@@ -42,7 +42,7 @@ Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent. Le registre com
 
 ### Qui vérifie
 
-La vérification est faite par des agents d'intelligence artificielle, sous le protocole écrit publié ici. La seconde lecture des constats est contradictoire : le second agent dispose du constat et des preuves du premier, et ne confirme que sur preuve lue. Les chiffres globaux (contradictoire, liens d'intérêt) sont mesurés en double lecture à l'aveugle : sur un échantillon tiré au sort, un second agent refait l'évaluation sans connaître la première. Les règles sont fixées, et la publication décidée, par l'éditeur.
+La vérification est faite par des agents d'intelligence artificielle, sous le protocole écrit publié ici. La seconde lecture des constats est contradictoire : le second agent dispose du constat et des preuves du premier, et ne confirme que sur preuve lue. Les chiffres globaux (contradictoire, liens d'intérêt) sont mesurés en double lecture à l'aveugle : sur un échantillon tiré au sort, un second agent refait l'évaluation sans connaître la première. La concordance entre les deux lectures (kappa de Cohen) est publiée dans la [méthode](https://conspiracydebunk.info/methode/#double-lecture) ; les échantillons sont dans les [données ouvertes](https://conspiracydebunk.info/donnees/), et `site/recalculer_chiffres.py` recalcule à partir d'eux les taux publiés et les kappas. Les règles sont fixées, et la publication décidée, par l'éditeur.
 
 ### Preuves
 
@@ -63,6 +63,7 @@ protocole/
 site/
   build.py                    générateur du site statique, à partir du registre
   statistiques.py             statistiques du corpus (liens cités, notoriété des fiches)
+  recalculer_chiffres.py      recalcul public des chiffres de double lecture et du kappa
   worker.js                   Cloudflare Worker : dépôt des contributions des lecteurs
   wrangler.example.jsonc      configuration de déploiement (identifiants à remplacer)
   contenu/                    pages rédigées à la main

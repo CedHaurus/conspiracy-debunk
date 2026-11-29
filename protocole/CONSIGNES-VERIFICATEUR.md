@@ -84,3 +84,13 @@ Certains fichiers contiennent la **version du 25/11/2026**, puis les **écarts**
 7. **Chiffres et dates : une seule valeur.** Le même chiffre ou la même date doit être identique dans `ce_qui_est_vrai`, `note` et toute formulation, recopié depuis la source.
 8. **Gravité.** `grave` seulement si le fait reproché est établi sur source primaire lue. Une gravité ne change que pour un motif factuel, à préciser.
 9. **Seule la page de Conspiracy Watch compte** : si la page ne reproduit qu'un extrait d'un autre site, seul l'extrait est vérifié.
+
+
+## Constats graves et qualifications visant une personne : pas de plafond de recherche
+
+Les plafonds de lectures web (3 en seconde lecture, 3 sauts pour remonter une chaîne de sources) **ne s'appliquent pas** quand le constat envisagé est **grave**, ou porte sur une **affaire judiciaire** ou sur une **qualification qui atteint une personne nommée** (« antisémite », « complotiste », « négationniste », « extrême droite »…). On remplace le plafond par un **critère de suffisance** : on ne conclut à un problème que si
+1. la source primaire a été cherchée (décision de justice, Journal officiel, texte, vidéo ou publication d'origine) ;
+2. au moins trois recherches distinctes sont notées dans `note` (expression exacte, source d'origine, presse) ;
+3. les liens, captures et vidéos fournis par Conspiracy Watch ont été ouverts.
+
+Si l'une de ces conditions manque, la certitude reste `probable` et le constat ne peut pas être `grave`.
