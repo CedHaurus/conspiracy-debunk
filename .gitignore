@@ -1,0 +1,9 @@
+.projet
+.editeur-adresse
+wrangler.jsonc
+production/
+maquette/
+__pycache__/
+*.sqlite
+.DS_Store
+.registre

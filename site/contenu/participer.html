@@ -1,0 +1,122 @@
+<style>
+.surtitre{font:600 13px/1 var(--titre);text-transform:uppercase;letter-spacing:.12em;color:var(--rouge);margin:36px 0 10px}
+h1{font-size:clamp(30px,4.5vw,44px);margin:0 0 14px;color:var(--rouge)}
+.chapo{font:700 19px/1.45 var(--titre);color:var(--noir);margin:0 0 18px}
+.compteur{display:flex;gap:28px;flex-wrap:wrap;margin:20px 0 6px;font-family:var(--titre)}
+.compteur div b{display:block;font:800 30px/1 var(--titre);color:var(--noir);font-variant-numeric:tabular-nums}
+.compteur div span{font:500 14px/1.3 var(--titre);color:var(--gris)}
+details.protocole{background:var(--fond-doux);border-left:4px solid var(--noir);padding:14px 20px;margin:24px 0}
+details.protocole summary{font:700 17px/1.3 var(--titre);cursor:pointer}
+details.protocole ol{margin:12px 0 0;padding-left:22px}details.protocole li{margin:0 0 8px}
+.btn{display:inline-block;font:700 16px/1 var(--titre);background:var(--rouge);color:#fff;border:0;border-radius:3px;padding:14px 22px;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--rouge-fonce)}.btn.sec{background:#fff;color:var(--encre);border:1px solid var(--gris-clair)}
+.btn:disabled{opacity:.5;cursor:wait}
+.carte-texte{border:1px solid var(--gris-clair);border-top:4px solid var(--rouge);padding:20px 22px;margin:26px 0 8px;background:#fff}
+.carte-texte .meta{font:600 13px/1.3 var(--titre);color:var(--gris);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px}
+.carte-texte h2{font-size:26px;margin:0 0 14px}
+.etiquette{display:inline-block;font:700 12px/1 var(--titre);padding:5px 8px;border-radius:2px;background:var(--noir);color:#fff;margin-right:6px}
+.etiquette.partielle{background:#7a5c00}
+.aide{font-size:15px;color:var(--gris);margin:6px 0 0}
+fieldset{border:0;padding:0;margin:26px 0}
+legend{font:700 20px/1.2 var(--titre);color:var(--noir);margin-bottom:6px}
+.ligne{border:1px solid var(--gris-clair);padding:16px 18px;margin:14px 0;background:#fff;position:relative}
+.ligne .num{font:800 14px/1 var(--titre);color:var(--rouge);margin-bottom:10px}
+label{display:block;font:600 14px/1.3 var(--titre);margin:10px 0 5px}
+input[type=text],input[type=url],input[type=email],select,textarea{width:100%;font:16px/1.4 var(--texte);padding:9px 11px;border:1px solid #bdbdbd;border-radius:3px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+.deux{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}@media(max-width:620px){.deux{grid-template-columns:1fr}}
+.suppr{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--gris);font:600 13px var(--titre);cursor:pointer}
+.case{display:flex;gap:10px;align-items:flex-start;font:500 15px/1.4 var(--titre);margin:12px 0}
+.case input{margin-top:3px}
+.msg{padding:16px 20px;margin:22px 0;font:600 16px/1.45 var(--titre);border-left:5px solid}
+.msg.ok{background:#eef6ef;border-color:var(--ok);color:#1d4426}
+.msg.refus{background:#fdeeea;border-color:var(--rouge);color:#6e1a06}
+.msg.erreur{background:#fff6e0;border-color:#c48a00;color:#5a4000}
+.msg ul{margin:8px 0 0;padding-left:20px;font-weight:500}
+.actions{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:24px 0 60px}
+.publies{margin:10px 0 50px}.publies h2{font-size:26px;margin:40px 0 6px}
+.publies ul{list-style:none;padding:0;margin:14px 0 0}.publies li{border-top:1px solid var(--gris-clair);padding:12px 0;font:500 16px/1.4 var(--titre)}
+.publies li a{font-weight:700;color:var(--noir);text-decoration:none}.publies li a:hover{color:var(--rouge)}.publies li span{display:block;color:var(--gris);font-size:14px;margin-top:3px}
+.texte-seul{font:500 14px/1.4 var(--titre);color:var(--gris);margin:6px 0 0}
+.bloc-ia{border:1px dashed #9a9a9a;background:var(--fond-doux);padding:14px 18px;margin:14px 0 6px}
+.bloc-ia p{margin:6px 0;font:500 15px/1.45 var(--titre)}
+.bloc-ia .attention{color:#6e1a06;font-weight:600}
+.copie-ok{color:var(--ok);font:700 14px var(--titre);margin-left:10px}
+.repasse{border:2px solid var(--rouge);background:#fff;padding:16px 20px;margin:20px 0 10px}.repasse p{margin:0;font:600 17px/1.45 var(--titre);color:var(--noir)}.repasse b{color:var(--rouge)}
+#participer h1{color:var(--rouge)}
+</style>
+<main class="etroit" id="participer">
+  <p class="surtitre">Participer</p>
+  <h1>Vérifiez un texte avec nous</h1>
+  <p class="chapo">Nous avons vérifié tout ce que Conspiracy Watch a publié depuis 2022. Il reste des textes plus anciens, jamais vérifiés. Nous vous en proposons un au hasard : vous le vérifiez selon notre protocole, puis vous nous envoyez votre travail.</p>
+
+  <div class="repasse"><p><b>Chaque contribution repassera par le protocole initial de Conspiracy Debunk.</b> Votre vérification nous sert de point de départ : nous refaisons nous-mêmes chaque contrôle à partir des sources, avec une seconde lecture indépendante qui cherche d'abord à donner raison à Conspiracy Watch, puis la validation de Christophe Boutry. Rien n'est publié tel quel.</p></div>
+  <div class="compteur" aria-live="polite">
+    <div><b id="n-restants">…</b><span>textes encore à vérifier</span></div>
+    <div><b id="n-deposes">…</b><span>vérifications déposées</span></div>
+  </div>
+
+  <details class="protocole">
+    <summary>Le protocole, en 10 points (à lire avant de commencer)</summary>
+    <ol>
+      <li><b>Cherchez d'abord à donner raison à Conspiracy Watch.</b> Avant de retenir un problème, vérifiez si ce qu'il écrit peut être confirmé : dans le texte lui-même, dans ses liens et ses captures d'écran, ou dans une autre source fiable. Un problème n'est retenu que si cette recherche échoue.</li>
+      <li><b>Seule la page de Conspiracy Watch compte.</b> Si elle ne reproduit qu'un extrait d'un autre site (« Lire la suite »), ne vérifiez que l'extrait : la suite n'est pas son texte.</li>
+      <li><b>Lisez le texte en entier</b>, notes, légendes et mises à jour comprises, puis vérifiez ses affirmations factuelles : faits, dates, chiffres, citations, décisions de justice, qualités attribuées à une personne.</li>
+      <li><b>Remontez à la source primaire</b> : décision de justice, texte ou résultats officiels, document ou enregistrement d'origine, archive. À défaut, la presse de premier rang, en le signalant. Wikipédia et les moteurs de recherche orientent la recherche, ils ne prouvent rien.</li>
+      <li><b>Jugez le texte à sa date</b> : un fait survenu après la publication n'est pas une erreur, tout au plus une information non mise à jour.</li>
+      <li><b>Faits, pas opinions.</b> N'évaluez ni les analyses ni la thèse de l'auteur, et ne relevez pas un mot d'appréciation sur un fait non contesté (« cinglante », « très actif »). Relevez en revanche toute qualification ou accusation contre une personne nommée qui n'est appuyée sur aucun élément vérifiable.</li>
+      <li><b>Citations</b> : comparez-les à leur version complète. Une coupe n'est relevée que si elle modifie le sens.</li>
+      <li><b>Choisissez le verdict précis</b> : « source contraire » si la source dit l'inverse, « source qui ne dit pas cela » si elle dit autre chose ; indiquez la certitude (établi ou probable) et la portée.</li>
+      <li><b>Rédigez de façon neutre</b> : décrivez l'écart entre le texte et la source, sans prêter d'intention à l'auteur.</li>
+      <li><b>Si vous n'avez relevé aucune erreur, dites-le aussi.</b> Un texte exact est un résultat utile.</li>
+    </ol>
+    <p class="aide"><b>Rappel :</b> chaque contribution repasse par le protocole initial de Conspiracy Debunk (vérification à partir des sources, seconde lecture indépendante, validation) avant toute publication.</p>
+  </details>
+
+  <div id="zone-tirage">
+    <button class="btn" id="tirer">Me proposer un texte au hasard</button>
+  </div>
+
+  <div id="zone-texte" hidden>
+    <article class="carte-texte">
+      <p class="meta" id="t-meta"></p>
+      <h2 id="t-titre"></h2>
+      <p><span class="etiquette" id="t-type"></span> <a id="t-lien" href="#" target="_blank" rel="noopener">Lire le texte sur conspiracywatch.info ↗</a></p>
+      <p class="aide" id="t-aide"></p>
+    </article>
+    <div class="bloc-ia">
+      <p><b>Vous travaillez avec une IA ?</b> Copiez ce prompt : il contient le lien du texte et notre protocole. Collez-le dans l'IA de votre choix, puis relisez sa réponse avant de la déposer.</p>
+      <p><button type="button" class="btn sec" id="copier-prompt">Copier le prompt pour une IA</button><span class="copie-ok" id="copie-ok" hidden>Copié !</span></p>
+      <p class="attention">Une IA peut inventer une citation ou une source. Ouvrez chaque lien qu'elle donne et vérifiez que la phrase citée figure bien dans le texte : c'est vous qui signez le dépôt, et nous comparons chaque citation au texte de Conspiracy Watch.</p>
+    </div>
+    <p><button class="btn sec" id="autre">Proposez-m'en un autre</button></p>
+
+    <form id="formulaire" novalidate>
+      <fieldset>
+        <legend>Votre vérification du texte</legend>
+        <p class="aide">Vérifiez le texte <b>en entier</b>, puis collez ici votre travail, d'un seul bloc. Pour chaque affirmation vérifiée, indiquez la phrase de Conspiracy Watch entre guillemets « … », votre verdict, et le lien de la source primaire. <b>Si tout est exact, dites-le aussi</b> : c'est un résultat utile.</p>
+        <p class="texte-seul">Ce formulaire n'accepte que du texte : pas de fichier, pas d'image, pas de mise en forme. Les sources se donnent par leur lien web (https://…).</p>
+        <label for="verification">Votre vérification</label>
+        <textarea id="verification" maxlength="30000" style="min-height:380px" placeholder="Exemple :&#10;&#10;1. « Condamné en 2019 pour diffamation » : ERREUR. Il a été relaxé en appel le 12/03/2020. Source : https://…&#10;&#10;2. « Le rapport de l'OMS publié le 4 mai » : EXACT. Source : https://…&#10;&#10;3. …&#10;&#10;Conclusion : aucune autre erreur trouvée (ou : texte entièrement exact)."></textarea>
+        <p class="aide" id="compte">0 caractère</p>
+      </fieldset>
+      <fieldset>
+        <legend>Vous</legend>
+        <label for="pseudo">Nom ou pseudo (facultatif)</label><input type="text" id="pseudo" maxlength="60">
+        <label class="case"><input type="checkbox" id="credit"> J'accepte que mon nom ou pseudo figure dans « Publié grâce à vous » si ma vérification est publiée.</label>
+      </fieldset>
+      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGXYxwzdIz5U8-el" data-language="fr" data-theme="light" style="margin:18px 0 4px"></div>
+      <p class="aide">Vérification anti-robot (Cloudflare Turnstile) : aucune image à cliquer, aucune donnée publicitaire.</p>
+      <div id="retour"></div>
+      <div class="actions">
+        <button type="submit" class="btn" id="deposer">Déposer ma vérification</button>
+        <span class="aide">Dès qu'une vérification est déposée sur un texte, il n'est plus proposé à personne. Le dépôt n'est possible qu'à partir de 2 minutes après le tirage.</span>
+      </div>
+    </form>
+  </div>
+  <section class="publies" aria-labelledby="titre-publies">
+    <h2 id="titre-publies">Publié grâce à vous</h2>
+    <p class="aide">Textes vérifiés par des lecteurs, relus en seconde lecture puis validés et publiés sur le site.</p>
+    <ul id="liste-publies"><li class="aide">Aucun texte publié pour l'instant.</li></ul>
+  </section>
+</main>

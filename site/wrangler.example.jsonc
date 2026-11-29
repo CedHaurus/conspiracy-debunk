@@ -1,0 +1,21 @@
+{
+  "name": "conspiracydebunk",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "account_id": "<VOTRE_ID_DE_COMPTE_CLOUDFLARE>",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../production",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "conspiracydebunk-contributions", "database_id": "<ID_DE_LA_BASE_D1>" }
+  ],
+  "routes": [
+    { "pattern": "conspiracydebunk.info", "custom_domain": true }
+  ]
+}
