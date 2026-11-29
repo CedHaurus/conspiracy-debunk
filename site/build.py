@@ -930,7 +930,7 @@ modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Les six corrections faites depuis notre relevé du 25/11/2026 sont toutes signalées dans le texte. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
+  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les huit corrections faites depuis notre relevé du 25/11/2026, six sont signalées dans le texte ; les deux de la fiche Isabelle Coutant-Peyre ne le sont que par une nouvelle date de mise à jour (<a href='/modifications/suivi/#N13777934'>détail</a>). Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
 # toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
@@ -972,8 +972,19 @@ def _bloc_dep(r):
     if not cs: h_.append("<p><b>Nos constats :</b> aucun constat publié sur ce texte.</p>")
     elif not tch: h_.append(f'<p><b>Nos constats :</b> {"aucun de nos " + str(len(cs)) + " constats n’est touché" if len(cs) > 1 else "notre constat n’est pas touché"}.</p>')
     else:
-        dem = len(r.get("corrections") or [])
-        h_.append(f'<p><b>Nos constats :</b> {len(tch)} sur {len(cs)} {"porte" if len(tch) == 1 else "portent"} sur un passage modifié{" ; la correction est démontrée ci-dessus" if dem else " ; nous relisons la nouvelle version, et nos constats portent sur celle du 25/11/2026"}.</p><ul class="sources">' + "".join(f'<li>{badge_gravite(c_["gravite"])} « {e(court(c_["extrait"] or "", 220))} »</li>' for c_ in tch) + "</ul>")
+        # constat corrigé par CW (lot SUIVI) ; texte relu après la modification (seconde lecture d'un lot SV) : les autres restent valables
+        _notes = {a_["id"]: (a_.get("note") or "") for a_ in aff_par.get(r["id"], [])}
+        relu = bool(r.get("corrections")) or any("Seconde lecture SV" in n_ for n_ in _notes.values())
+        n_c = sum(1 for c_ in tch if c_["id"] in CORRIGE); n_r = len(tch) - n_c
+        if relu:
+            suite = (f" : {n_c} corrigé{'s' if n_c > 1 else ''} par Conspiracy Watch (démontré ci-dessus)" if n_c else "") + \
+                    ((" ; " if n_c else " : ") + f"{n_r} toujours valable{'s' if n_r > 1 else ''} après relecture de la nouvelle version" if n_r else "")
+        else:
+            suite = " ; nous relisons la nouvelle version, et nos constats portent sur celle du 25/11/2026"
+        h_.append(f'<p><b>Nos constats :</b> {len(tch)} sur {len(cs)} {"porte" if len(tch) == 1 else "portent"} sur un passage modifié{suite}.</p><ul class="sources">' + "".join(f'<li>{badge_gravite(c_["gravite"])}{" <span class=\"badge ras\">Corrigé par CW</span>" if c_["id"] in CORRIGE else ""} « {e(court(c_["extrait"] or "", 220))} »</li>' for c_ in tch) + "</ul>")
+    _ret = [a_ for a_ in aff_par.get(r["id"], []) if a_.get("confirmation") == "infirmé en seconde lecture" and "Seconde lecture SV" in (a_.get("note") or "")]
+    for a_ in _ret:
+        h_.append(f'<div class="constat"><h4>Constat retiré après relecture</h4><p>Nous avions relevé : « {e(court(a_["extrait"] or "", 200))} ». Conspiracy Watch avait raison : {e(a_["ce_qui_est_vrai"] or "")}</p></div>')
     if r["retire"] or r["ajoute"]:
         h_.append(f'<details><summary>Le détail : {len(r["retire"])} phrase{"s" if len(r["retire"]) > 1 else ""} retirée{"s" if len(r["retire"]) > 1 else ""}, {len(r["ajoute"])} ajoutée{"s" if len(r["ajoute"]) > 1 else ""}</summary>'
                   + (f'<p><b>Retiré :</b></p><ul>{_phr(r["retire"])}</ul>' if r["retire"] else "") + (f'<p><b>Ajouté :</b></p><ul>{_phr(r["ajoute"])}</ul>' if r["ajoute"] else "") + "</details>")
