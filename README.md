@@ -37,12 +37,12 @@ Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent. Le registre com
 3. **Juger à la date du texte.** Ce qui s'est passé après la publication est signalé à part et n'est pas compté comme une erreur de Conspiracy Watch.
 4. **Qualifier.** Un verdict par affirmation (exact, erreur, source contraire, citation tronquée, périmé, incomplet, non étayé…), une gravité, une certitude.
 5. **Relever les procédés** à part : amalgame, intention prêtée, omission d'un élément favorable, qualification non démontrée.
-6. **Confirmer deux fois.** Chaque problème est repris par une seconde lecture indépendante qui cherche d'abord à donner raison à Conspiracy Watch. Chaque constat grave passe en plus par une contre-expertise où un agent joue l'avocat de Conspiracy Watch. Seul ce qui résiste est publié.
+6. **Confirmer deux fois.** Chaque problème est repris par une seconde lecture contradictoire, faite par un autre agent qui cherche d'abord à donner raison à Conspiracy Watch. Chaque constat grave passe en plus par une contre-expertise où un agent joue l'avocat de Conspiracy Watch. Seul ce qui résiste est publié.
 7. **Nous corriger.** Chaque correction est datée et visible sur la fiche concernée.
 
 ### Qui vérifie
 
-La vérification est faite par des agents d'intelligence artificielle, sous le protocole écrit publié ici. La « double lecture à l'aveugle » désigne deux agents qui ne connaissent pas le verdict l'un de l'autre. Les règles sont fixées, et la publication décidée, par l'éditeur.
+La vérification est faite par des agents d'intelligence artificielle, sous le protocole écrit publié ici. La seconde lecture des constats est contradictoire : le second agent dispose du constat et des preuves du premier, et ne confirme que sur preuve lue. Les chiffres globaux (contradictoire, liens d'intérêt) sont mesurés en double lecture à l'aveugle : sur un échantillon tiré au sort, un second agent refait l'évaluation sans connaître la première. Les règles sont fixées, et la publication décidée, par l'éditeur.
 
 ### Preuves
 

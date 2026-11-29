@@ -1,6 +1,6 @@
 # Seconde lecture contradictoire avant publication
 
-Objectif : décider, pour chaque affirmation, si le constat du premier vérificateur est **publiable**. Il faut qu'il soit confirmé par une seconde lecture indépendante, faite par un autre agent qui ne connaît pas l'avis du premier et qui a d'abord **cherché à donner raison à Conspiracy Watch**.
+Objectif : décider, pour chaque affirmation, si le constat du premier vérificateur est **publiable**. Il faut qu'il soit confirmé par une seconde lecture contradictoire, faite par un autre agent. Celui-ci reçoit le constat et les preuves du premier vérificateur, et doit d'abord **chercher à donner raison à Conspiracy Watch**.
 
 ## Règles communes
 
