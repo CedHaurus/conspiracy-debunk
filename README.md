@@ -1,6 +1,15 @@
-# Conspiracy Debunk
+<p align="center">
+  <a href="https://conspiracydebunk.info">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/logo-sombre.webp">
+      <img src=".github/logo.png" alt="Conspiracy Debunk" width="420">
+    </picture>
+  </a>
+</p>
 
-**Qui vérifie les vérificateurs ?**
+<h1 align="center">Conspiracy Debunk</h1>
+
+<p align="center"><b>Qui vérifie les vérificateurs ?</b></p>
 
 [conspiracydebunk.info](https://conspiracydebunk.info) contre-vérifie, une par une, les publications de Conspiracy Watch, le site qui se présente comme la référence française de la lutte contre le complotisme. Ce dépôt contient le code du site et le protocole de vérification, pour que chacun puisse voir comment les constats sont produits.
 
