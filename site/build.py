@@ -597,7 +597,10 @@ def chrono(tid, url=""):
     if mods[0] < LETTRE_CW:
         pos = "La modification est antérieure à notre lettre et à l'ouverture de ce site : elle ne peut pas y répondre."
     else:
-        pos = "La modification est postérieure à notre lettre. La chronologie seule ne prouve pas qu'elle en découle."
+        from datetime import datetime
+        _h = (datetime.fromisoformat(mods[0][:16]) - datetime.fromisoformat(LETTRE_CW)).total_seconds() / 3600
+        _d = f"{round(_h)} heures" if _h < 48 else f"{round(_h / 24)} jours"
+        pos = f"Conspiracy Watch a modifié ce texte {_d} après l'envoi de notre lettre."
     return '<div class="chrono"><h5>Chronologie (heure de Paris)</h5><ol class="sources">' + "".join(f"<li>{x}</li>" for _, x in ev) + f"</ol><p class=\"suivi-note\">{pos}</p></div>"
 def bloc_suppr(t):
     if t["id"] not in SUPPR: return ""
