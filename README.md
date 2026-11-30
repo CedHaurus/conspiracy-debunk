@@ -17,18 +17,20 @@ Le site ne prend parti ni pour ni contre les personnes dont parle Conspiracy Wat
 
 ## Ce que nous avons trouvé
 
-Chiffres de référence arrêtés au 28 novembre 2026, sur 2 351 textes vérifiés. Ils portent sur les affirmations vérifiables à enjeu retenues dans chaque texte (justice, qualifications, citations, chiffres), pas sur toutes ses phrases. Ils ne changent qu'à une nouvelle édition datée (voir la [méthode](https://conspiracydebunk.info/methode/)).
+Chiffres de référence de l'édition du 30 novembre 2026, sur 2 770 textes vérifiés. Ils portent sur les affirmations vérifiables à enjeu retenues dans chaque texte (justice, qualifications, citations, chiffres), pas sur toutes ses phrases. Ils ne changent qu'à une nouvelle édition datée. Chaque édition, avec ses anciennes valeurs et la raison du changement, figure dans l'[historique des chiffres](https://conspiracydebunk.info/methode/#historique-chiffres). Si ce fichier et le site diffèrent, le site fait foi : ce fichier n'est mis à jour qu'à l'enregistrement suivant du dépôt.
 
 | | |
 |---|---|
-| Affirmations tranchées qui posent un problème confirmé deux fois | **14,5 %** |
-| Erreurs au sens strict (fait faux, source contraire, citation tronquée) | **6,9 %** |
+| Affirmations tranchées qui posent un problème confirmé deux fois | **14,4 %** |
+| Erreurs au sens strict (fait faux, source contraire, citation tronquée) | **6,7 %** |
 | Textes où la personne visée n'est ni sollicitée ni citée | **82 %** |
 | Liens d'intérêt de Conspiracy Watch avec son sujet, non déclarés | **56 %** |
-| Textes avec au moins un procédé rhétorique confirmé (minimum) | **29 %** |
-| Modifications de fond non signalées au lecteur | **3 sur 4** |
+| Textes avec au moins un procédé rhétorique confirmé (minimum) | **27 %** |
+| Modifications de fond non signalées au lecteur (88 changements de fond sur 121, relevés dans 97 articles, sur 546 articles comparés à leurs anciennes versions) | **3 sur 4** |
 
-Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent. Le registre complet est téléchargeable en [données ouvertes](https://conspiracydebunk.info/donnees/) (CSV, JSON, SQLite).
+Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent.
+
+Édition précédente, du 28 novembre 2026, sur 2 351 textes : 14,5 %, 6,9 %, 82 %, 56 %, 29 %, 3 sur 4. Entre le 29 et le 30 novembre, le site a recalculé ces chiffres après chaque lot tout en gardant la date du 28 novembre ; c'est corrigé, chaque édition porte désormais la date de son calcul. Le registre complet est téléchargeable en [données ouvertes](https://conspiracydebunk.info/donnees/) (CSV, JSON, SQLite).
 
 ## Comment nous vérifions
 
@@ -46,7 +48,7 @@ La vérification est faite par des agents d'intelligence artificielle, sous le p
 
 ### Preuves
 
-Chaque page de Conspiracy Watch vérifiée est conservée en copie complète au moment de la vérification, et chaque passage en cause est capturé. Les empreintes SHA-256 de ces fichiers forment un manifeste horodaté par [OpenTimestamps](https://opentimestamps.org) dans la chaîne Bitcoin : on peut vérifier qu'ils existaient à cette date et n'ont pas changé depuis. Voir [les preuves](https://conspiracydebunk.info/preuves/).
+Chaque page de Conspiracy Watch vérifiée est conservée en copie complète et datée, et chaque passage en cause est capturé. Les empreintes SHA-256 de ces fichiers forment un manifeste horodaté par [OpenTimestamps](https://opentimestamps.org) dans la chaîne Bitcoin : on peut vérifier qu'ils existaient à cette date et n'ont pas changé depuis. Le site de Conspiracy Watch a aussi été collecté en entier le 26 novembre 2026, au format WARC : les 3 166 articles alors en ligne et 1 165 versions antérieures tirées de la Wayback Machine ; les empreintes de cette collecte figurent dans le manifeste. Voir [les preuves](https://conspiracydebunk.info/preuves/).
 
 ## Contenu du dépôt
 

@@ -56,8 +56,8 @@ const ident = () => [...crypto.getRandomValues(new Uint8Array(4))].map(x => x.to
 async function api(request, env, url) {
   const db = env.DB, p = url.pathname;
   if (request.method === 'GET' && p === '/api/etat') {
-    const t = await db.prepare('SELECT (SELECT count(*) FROM a_verifier) total, (SELECT count(*) FROM depots) deposes').first();
-    return rep(200, { total: t.total, deposes: t.deposes, restants: t.total - t.deposes });
+    const t = await db.prepare("SELECT (SELECT count(*) FROM a_verifier) total, (SELECT count(*) FROM depots) deposes, (SELECT count(*) FROM depots WHERE statut = 'publié') publies").first();
+    return rep(200, { total: t.total, deposes: t.deposes, restants: t.total - t.deposes, publies: t.publies });
   }
   if (request.method === 'GET' && p === '/api/tirage') {
     const sauf = (url.searchParams.get('sauf') || '').split(',').filter(x => /^[AN]\d{1,10}$/.test(x)).slice(0, 50);

@@ -86,7 +86,9 @@ if os.path.isdir(ARCH):
         if os.path.exists(f):
             for l in open(f, encoding="utf-8"):
                 o = json.loads(l)
-                if "sha256" in o: NOTRE[o.get("id") or o["url"]] = dict(o, jour=j)
+                if "sha256" not in o: continue
+                if o.get("type") == "cw" and o.get("statut") not in (200, None): continue  # page déjà supprimée : pas une copie du texte vérifié
+                NOTRE[o.get("id") or o["url"]] = dict(o, jour=j)
 def ts_fr(ts): return f"{int(ts[6:8])} {DATES_FR[int(ts[4:6])-1]} {ts[:4]}" if ts and len(ts) >= 8 else ""
 def archive(url):
     w = WB.get(url)
@@ -257,6 +259,21 @@ HISTORIQUE_CHIFFRES = [
     ("Textes sans contradictoire", "82 %", "82 %", "Inchangé : la seconde mesure donne 81,4 % sur le nouveau lot."),
     ("Textes avec un procédé rhétorique confirmé", "32 %", "29,3 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
 ]
+# Éditions successives, la plus récente d'abord : (date de l'édition, libellé de la colonne « avant », lignes).
+# Règle (30/11/2026) : tout recalcul des chiffres figés est une nouvelle édition, avec sa date et sa ligne ici.
+HISTORIQUE_EDITIONS = [
+    ("2026-11-30", "Édition du 28/11 (2 351 textes)", [
+        ("Textes vérifiés", "2 351", "2 770", "Nouveaux textes vérifiés selon le même protocole, notamment les plus anciens du site (2001 à 2010) et les dépôts de lecteurs."),
+        ("Affirmations tranchées qui posent un problème confirmé", "14,5 %", "14,4 %", "Effet des textes ajoutés et des contrôles faits depuis. La baisse va dans le sens de Conspiracy Watch."),
+        ("Erreurs au sens strict", "6,9 %", "6,7 %", "Même raison."),
+        ("Liens d'intérêt non déclarés", "56 %", "56 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes sans contradictoire", "82 %", "82 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes avec un procédé rhétorique confirmé", "29,3 %", "27,0 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
+    ]),
+    ("2026-11-28", "Avant (28/11, matin)", HISTORIQUE_CHIFFRES),
+]
+NOTE_DATATION = ("Entre le 29 et le 30 novembre 2026, ces pourcentages ont été recalculés après chaque lot publié, mais affichés sous la date du 28 novembre. "
+                 "C'était une erreur de datation, relevée par une relecture extérieure le 30 novembre : chaque édition porte désormais la date de son calcul.")
 import recalculer_chiffres as _rc
 _ech_f = os.path.join(PROJET, "publication", "double-lecture-echantillons.json")
 ECH = json.load(open(_ech_f, encoding="utf-8")) if os.path.exists(_ech_f) else None
@@ -420,13 +437,13 @@ def bloc_suivi(t):
     p_ = x["passage"]; sha = f' (empreinte SHA-256 <code>{x["sha"][:16]}…</code>)' if x.get("sha") else ""
     return f"""<div class="encadre suivi"><h4>Suivi · Modifié par Conspiracy Watch</h4>
   <p>Conspiracy Watch a modifié {ce} le {quand}.{depuis}</p>{corr}
-  <p class="suivi-note">Nos constats portent sur la version vérifiée le {date_fr(t['verifie_le'])}{" ; ceux que Conspiracy Watch a corrigés depuis sont signalés comme tels" if corr else ""}. Copie de la page modifiée conservée le {date_fr(p_[:4] + "-" + p_[4:6] + "-" + p_[6:8])} à {int(p_[9:11])} h {p_[11:13]}{sha}. <a href="/modifications/suivi/#{t['id']}">Ce qui a changé</a>.</p></div>"""
+  <p class="suivi-note">Nos constats portent sur la version vérifiée le {date_fr(t['verifie_le'])}{" ; ceux que Conspiracy Watch a corrigés depuis sont signalés comme tels" if corr else ""}. Copie de la page modifiée conservée le {date_fr(p_[:4] + "-" + p_[4:6] + "-" + p_[6:8])} à {int(p_[9:11])} h {p_[11:13]}{sha}. <a href="/modifications/suivi/#{t['id']}">Ce qui a changé</a>.</p>{chrono(t["id"], t.get("url", ""))}</div>"""
 
 def lib_mod(m):
     if m["type"] == "ajout CW" and m.get("en_faveur_de_cw") and "mise à jour est signalée" in (m.get("formulation_publication") or ""): return "Ajout signalé"
     return LIB_MOD.get(m["type"], m["type"])
 LIB_MOD = {"signature effacée": "Signature retirée", "extrait complété": "Extrait complété sans mention", "ajout CW": "Ajout sans mention",
-           "retrait CW": "Retrait sans mention", "correction": "Correction", "mise à jour incomplète": "Mise à jour incomplète", "correction signalée après signalement": "Correction signalée"}
+           "retrait CW": "Retrait sans mention", "correction": "Correction", "mise à jour incomplète": "Mise à jour incomplète", "correction signalée après signalement": "Correction signalée", "suppression sans mention": "Article supprimé sans mention", "correction partielle": "Correction partielle"}
 def bloc_modif(m, avec_titre=False):
     def cap(u):
         r_ = re.search(r"/web/(\d{8})", u)
@@ -438,7 +455,7 @@ def bloc_modif(m, avec_titre=False):
         tete = f'<h3 class="modif-titre">{e(m["titre"])}</h3>' + (f'<p class="modif-fiche"><a href="{ici}">Voir notre fiche sur cet article →</a></p>' if ici else "")
     return f"""<article class="affirmation modif"><div class="tete"><span class="badge neutre">{e(lib_mod(m))}</span>{badge_gravite(m.get("gravite"))}{fav}</div>{tete}
   <div class="constat"><h4>Notre constat</h4><p>{e(m["formulation_publication"])}</p></div>
-  <ul class="sources"><li><a href="{e(m["url"])}" rel="nofollow noopener">Page actuelle sur conspiracywatch.info</a></li>{"".join(cap(u) for u in m["caps"])}</ul></article>"""
+  <ul class="sources"><li><a href="{e(m["url"])}" rel="nofollow noopener">{"Adresse d'origine sur conspiracywatch.info (page supprimée)" if m["type"] == "suppression sans mention" else "Page actuelle sur conspiracywatch.info"}</a></li>{'<li><a href="/preuves/">Notre copie du 26 novembre 2026, dans la collecte complète du site</a></li>' if m["type"] == "suppression sans mention" else ""}{"".join(cap(u) for u in m["caps"])}</ul></article>"""
 
 # ---------------------------------------------------------------- fiches
 fiches = verifies  # toutes les fiches vérifiées sont publiées
@@ -509,9 +526,104 @@ def boutons_partage(t, resume_, url):
     ]
     return '<div class="partage"><span>Partager</span>' + "".join(f'<a href="{e(h)}" target="_blank" rel="noopener" class="rs rs-{n.lower()}">{n}</a>' for n, h in liens) + "</div>"
 
+SUPPR = {r["id"]: r for r in ((_pj("modifications-depuis.json") or {}).get("supprimes") or [])}
+COLLECTE = {}  # id -> enregistrement de la collecte WARC du 26/11/2026 (statut 200)
+_dcoll = os.path.join(PROJET, "archives-site", "2026-11-26")
+if SUPPR and os.path.isdir(_dcoll):
+    _u2id = {t["url"]: t["id"] for t in verifies if t["id"] in SUPPR}
+    for _f in sorted(os.listdir(_dcoll)):
+        if _f.endswith(".cdx"):
+            for _l in open(os.path.join(_dcoll, _f), encoding="utf-8", errors="replace"):
+                _c = _l.split()
+                if len(_c) >= 11 and _c[0] in _u2id and _c[4] == "200":
+                    COLLECTE[_u2id[_c[0]]] = {"ts": _c[1], "sha1": _c[5], "warc": _c[9], "rec": _c[10]}
+# ---- chronologie des textes modifiés par CW depuis le 25/11 (note de relecture du 30/11/2026) :
+# copie d'avant (collecte WARC du 26/11, notre copie ou la Wayback, si elle précède la modification), notre lettre, modification, copie d'après.
+LETTRE_CW = "2026-11-27T00:39"  # envoi de la lettre de questions, heure de Paris (page /questions/)
+def _utc_de_paris(iso):  # novembre : heure de Paris = UTC + 1
+    from datetime import datetime, timedelta
+    return (datetime.fromisoformat(iso[:19]) - timedelta(hours=1)).strftime("%Y%m%d%H%M%S")
+def _ts14(iso): return re.sub(r"\D", "", iso)[:14].ljust(14, "0")
+def _ts_hm(ts): return f"{int(ts[6:8])} {DATES_FR[int(ts[4:6])-1]} {ts[:4]} à {int(ts[8:10])} h {ts[10:12]}"
+def _hm_paris(ts_utc):  # horodatage UTC (AAAAMMJJhhmmss) affiché à l'heure de Paris (novembre : UTC + 1)
+    from datetime import datetime, timedelta
+    return _ts_hm((datetime.strptime(ts_utc[:14], "%Y%m%d%H%M%S") + timedelta(hours=1)).strftime("%Y%m%d%H%M%S"))
+CORR_TID = {m["texte_id"] for m in MODIFS if m.get("lot") == "SUIVI" and m.get("en_faveur_de_cw")}
+_URL_ID = {t["url"]: t["id"] for t in verifies if t["id"] in SUIVI}
+COLL_SUIVI = {}  # id -> premier enregistrement 200 de la collecte WARC du 26/11
+if _URL_ID and os.path.isdir(_dcoll):
+    for _f in sorted(os.listdir(_dcoll)):
+        if _f.endswith(".cdx"):
+            for _l in open(os.path.join(_dcoll, _f), encoding="utf-8", errors="replace"):
+                _c = _l.split()
+                if len(_c) >= 11 and _c[0] in _URL_ID and _c[4] == "200":
+                    _i = _URL_ID[_c[0]]
+                    if _i not in COLL_SUIVI or _c[1] < COLL_SUIVI[_i]["ts"]:
+                        COLL_SUIVI[_i] = {"ts": _c[1], "sha1": _c[5], "warc": _c[9], "rec": _c[10]}
+def _premiere_modif_utc(tid):
+    s_ = SUIVI.get(tid)
+    return _utc_de_paris(min(s_["modifs"])) if s_ and s_["modifs"] else None
+def chrono(tid, url=""):
+    """Séquence datée d'une correction de CW : ce qui est prouvé, rien de plus."""
+    if tid not in CORR_TID or tid not in SUIVI: return ""
+    mods = sorted(SUIVI[tid]["modifs"]); m0u = _premiere_modif_utc(tid)
+    c_, o_, w_ = COLL_SUIVI.get(tid), NOTRE.get(tid), WB.get(url) if url else None
+    ev = []  # (clé UTC, texte)
+    if o_ and _ts14(o_["date_utc"]) < m0u:  # la copie d'avant la plus proche de la modification
+        ev.append((_ts14(o_["date_utc"]), f'<b>{_hm_paris(_ts14(o_["date_utc"]))}</b> : version vérifiée, conservée en copie complète (empreinte SHA-256 <code>{o_["sha256"][:16]}…</code>), inscrite dans le <a href="/preuves/">manifeste horodaté</a>.'))
+    elif c_ and c_["ts"] < m0u:
+        ev.append((c_["ts"], f'<b>{_hm_paris(c_["ts"])}</b> : version vérifiée, conservée dans notre collecte complète du site (fichier WARC <code>{e(c_["warc"])}</code>, empreinte SHA-1 du contenu <code>{e(c_["sha1"])}</code>), inscrite dans le <a href="/preuves/">manifeste horodaté</a>.'))
+    elif w_ and w_.get("ts", "9") < m0u:
+        ev.append((w_["ts"].ljust(14, "0"), f'<b>{_hm_paris(w_["ts"].ljust(14, "0"))}</b> : version d\'avant la modification, <a href="{e(w_["url"])}" rel="nofollow noopener">conservée par la Wayback Machine</a>.'))
+    else:
+        ev.append(("20261125000000", '<b>25 novembre 2026</b> : version vérifiée, celle de notre relevé de référence (texte tiré de l\'API publique de Conspiracy Watch, voir les <a href="/donnees/">données</a>). Nos copies datées de la page sont toutes postérieures à la modification.'))
+    ev.append((_utc_de_paris(LETTRE_CW), '<b>27 novembre 2026 à 0 h 39</b> : notre <a href="/questions/">lettre de questions</a>, qui couvre l\'ensemble de nos constats, est envoyée à Conspiracy Watch.'))
+    for m_ in mods:
+        ev.append((_utc_de_paris(m_), f'<b>{dh_fr(m_)}</b> : Conspiracy Watch modifie le texte (date de modification donnée par son site).'))
+    # première copie conservée après chaque modification (dossiers de passage nommés à l'heure de Paris)
+    _pas = sorted(d_ for d_ in os.listdir(SUIVI_DIR) if re.fullmatch(r"\d{8}-\d{4}", d_) and os.path.exists(os.path.join(SUIVI_DIR, d_, tid + ".json")))
+    _vus = set()
+    for m_ in mods:
+        p_ = next((d_ for d_ in _pas if f"{d_[:4]}-{d_[4:6]}-{d_[6:8]}T{d_[9:11]}:{d_[11:13]}" >= m_[:16]), None)
+        if not p_ or p_ in _vus: continue
+        _vus.add(p_); sha = ""
+        _fs = os.path.join(SUIVI_DIR, p_, "SHA256.txt")
+        if os.path.exists(_fs):
+            for l_ in open(_fs):
+                if l_.strip() and l_.split(None, 1)[1].strip() == tid + ".json": sha = f' (empreinte SHA-256 <code>{l_.split()[0][:16]}…</code>)'
+        pu = _utc_de_paris(f"{p_[:4]}-{p_[4:6]}-{p_[6:8]}T{p_[9:11]}:{p_[11:13]}:00")
+        ev.append((pu, f'<b>{date_fr(p_[:4] + "-" + p_[4:6] + "-" + p_[6:8])} à {int(p_[9:11])} h {p_[11:13]}</b> : copie de la page modifiée conservée{sha}.'))
+    ev.sort(key=lambda x: x[0])
+    if mods[0] < LETTRE_CW:
+        pos = "La modification est antérieure à notre lettre et à l'ouverture de ce site : elle ne peut pas y répondre."
+    else:
+        pos = "La modification est postérieure à notre lettre. La chronologie seule ne prouve pas qu'elle en découle."
+    return '<div class="chrono"><h5>Chronologie (heure de Paris)</h5><ol class="sources">' + "".join(f"<li>{x}</li>" for _, x in ev) + f"</ol><p class=\"suivi-note\">{pos}</p></div>"
+def bloc_suppr(t):
+    if t["id"] not in SUPPR: return ""
+    c = COLLECTE.get(t["id"])
+    return ('<div class="encadre"><p><b>Article supprimé par Conspiracy Watch.</b> Cette page a été retirée du site de Conspiracy Watch '
+            'le 28 novembre 2026, entre 0 h 52 et 13 h 23 (heure de Paris), sans aucune mention. Son adresse renvoie depuis une page « introuvable ». '
+            + (f'Notre vérification porte sur la version en ligne le {int(c["ts"][6:8])} novembre {c["ts"][:4]}, conservée dans notre collecte complète du site. ' if c else '')
+            + 'Cette fiche reste en ligne : <a href="#modifications">voir la suppression au registre des modifications</a>.</p></div>')
 def bloc_preuve(t):
     o = NOTRE.get(t["id"])
+    c = COLLECTE.get(t["id"])
+    if not o and c:
+        return (f'<p class="preuve">Version vérifiée conservée le {int(c["ts"][6:8])} novembre {c["ts"][:4]} à {c["ts"][8:10]}:{c["ts"][10:12]} UTC '
+                f'dans la collecte complète du site (fichier WARC <code>{e(c["warc"])}</code>, enregistrement <code>{e(c["rec"].strip("<>").replace("urn:uuid:", ""))}</code>, '
+                f'empreinte SHA-1 du contenu <code>{e(c["sha1"])}</code>), inscrite dans le <a href="/preuves/">manifeste horodaté</a>.</p>')
     if not o: return ""
+    m0u = _premiere_modif_utc(t["id"])
+    if m0u and _ts14(o["date_utc"]) > m0u:
+        # notre copie est postérieure à une modification de CW : elle montre la page modifiée, pas la version vérifiée
+        c2 = COLL_SUIVI.get(t["id"])
+        apres = (f'Notre copie du {o["date_utc"][:16].replace("T", " à ")} UTC (empreinte SHA-256 <code>{o["sha256"][:16]}…</code>) '
+                 f'est postérieure à la modification de Conspiracy Watch du {dh_fr(min(SUIVI[t["id"]]["modifs"]))} (heure de Paris) : elle montre la page modifiée.')
+        if c2 and c2["ts"] < m0u:
+            return (f'<p class="preuve">Version vérifiée conservée le {_ts_hm(c2["ts"])} UTC dans la collecte complète du site (fichier WARC <code>{e(c2["warc"])}</code>, '
+                    f'empreinte SHA-1 du contenu <code>{e(c2["sha1"])}</code>), inscrite dans le <a href="/preuves/">manifeste horodaté</a>. {apres}</p>')
+        return (f'<p class="preuve">Version vérifiée : celle de notre relevé du 25 novembre 2026 (texte tiré de l\'API publique de Conspiracy Watch). {apres}</p>')
     return (f'<p class="preuve">Version vérifiée conservée le {o["date_utc"][:16].replace("T", " à ")} UTC '
             f'(copie complète, empreinte SHA-256 <code>{o["sha256"][:16]}…</code>), inscrite dans le '
             f'<a href="/preuves/">manifeste horodaté</a>.</p>')
@@ -545,17 +657,17 @@ for t in fiches:
         note = ""  # les notes de travail des vérificateurs restent internes
         return f"""<article class="affirmation">
   <div class="tete"><span class="badge {'grave' if a['gravite']=='grave' else 'moyenne' if a['verdict'] in PROBLEMES else 'ras' if a['verdict']=='exact' else 'neutre'}">{e(LIB_VERDICT.get(a['verdict'], a['verdict']))}</span>{badge_gravite(a['gravite'])}{(' <span class="badge ras">Corrigé par CW' + (' le ' + date_fr(max(SUIVI[t["id"]]["modifs"])[:10]) if t["id"] in SUIVI else '') + '</span>') if a.get('id') in CORRIGE else ''}{' <span class="badge neutre" title="La source de référence n\'a pas pu être lue : le constat repose sur une source de rang inférieur.">Source secondaire</span>' if a['pub'] and a['certitude']=='probable' else ''}</div>
-  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(a['extrait'])}</blockquote>{lien_cw(t.get('url'), a['extrait'])}{capture(t, a)}
+  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(a['extrait'])}</blockquote>{lien_cw(t.get('url') if t['id'] not in SUPPR else None, a['extrait'])}{capture(t, a)}
   {('<div class="constat"><h4>Notre constat</h4><p>' + e(a['formulation_publication']) + '</p>' + ligne_circulaire(a) + ligne_wiki(a) + ligne_presse(a) + '</div>') if a['pub'] and a.get('formulation_publication') else ligne_circulaire(a)}
   <div class="vrai"><h4>Ce que disent les sources</h4><p>{e(a['ce_qui_est_vrai'])}</p>{note}</div>
   {'<ul class="sources">' + lis + '</ul>' if lis else ''}
 </article>"""
 
     proc_html = "".join(f"""<article class="procede"><span class="badge procede-type">{e(p['procede_retenu'] or p['procede'])}</span>
-  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(p['extrait'])}</blockquote>{lien_cw(t.get('url'), p['extrait'])}
+  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(p['extrait'])}</blockquote>{lien_cw(t.get('url') if t['id'] not in SUPPR else None, p['extrait'])}
   <div class="constat"><h4>Notre constat</h4><p>{e(p['formulation_publication'])}</p></div></article>""" for p in P)
     M_ = mod_par.get(t["id"], [])
-    mod_html = ('<h2>Modifications par Conspiracy Watch</h2><p class="sous-procedes">Comparaison de la page actuelle avec ses anciennes versions (Wayback Machine et notre suivi). Ces constats ne sont pas comptés comme des erreurs. <a href="/modifications/">Voir toutes les modifications</a>.</p>' + "".join(bloc_modif(m) for m in M_)) if M_ else ""
+    mod_html = ('<h2 id="modifications">Modifications par Conspiracy Watch</h2><p class="sous-procedes">Comparaison de la page actuelle avec ses anciennes versions (Wayback Machine et notre suivi). Ces constats ne sont pas comptés comme des erreurs. <a href="/modifications/">Voir toutes les modifications</a>.</p>' + "".join(bloc_modif(m) for m in M_)) if M_ else ""
     n_ex = sum(1 for a in A if a["verdict"] == "exact")
     url_abs = SITE + chemin
     resume_partage = (probl[0]["formulation_publication"] if probl else f"aucun problème confirmé sur {len(A)} affirmations vérifiées.")
@@ -563,8 +675,8 @@ for t in fiches:
   <div class="fiche-outils"><a class="retour" href="/{section(t)}/" data-retour>← Retour à la recherche</a>{boutons_partage(t, resume_partage, url_abs)}</div>
   <p class="surtitre">{e(t['genre'])}{(' · ' + e(t['rubrique'])) if t['rubrique'] and t['rubrique'] != t['genre'] else ''}</p>
   <h1>{e(t['titre'])}</h1>
-  <div class="fiche-meta">{f"<span>Publié par CW le {date_fr(t['date'])}</span>" if t['date'] else ''}<a href="{e(t['url'])}" rel="nofollow noopener">Texte original</a>{lien_archive(t['url'], 'wb')}<span>Vérifié le {date_fr(t['verifie_le'])}</span></div>
-  {bloc_suivi(t)}
+  <div class="fiche-meta">{f"<span>Publié par CW le {date_fr(t['date'])}</span>" if t['date'] else ''}<a href="{e(t['url'])}" rel="nofollow noopener">{"Adresse d'origine (page supprimée)" if t['id'] in SUPPR else "Texte original"}</a>{lien_archive(t['url'], 'wb')}<span>Vérifié le {date_fr(t['verifie_le'])}</span></div>
+  {bloc_suppr(t)}{bloc_suivi(t)}
   <div class="fiche-badges">{badge_texte(t)}{f'<a class="bouton-procedes" href="#procedes">Voir les procédés rhétoriques <b>{len(P)}</b></a>' if P else ''}</div>
   <div class="verdict-global">
     <div><b>{len(A)}</b><span>affirmations vérifiées</span></div>
@@ -895,9 +1007,12 @@ methode = f"""<section class="une etroit"><p class="surtitre">Méthode</p><h1>Co
 <h2 id="sources-maison">5. Repérer les sources maison</h2><p>Pour chaque texte, nous comptons les liens qui servent de preuve et nous relevons ceux qui renvoient à Conspiracy Watch ou à son entourage : ses propres articles, les tweets de Conspiracy Watch et de ses membres, Franc-Tireur, où Rudy Reichstadt est chroniqueur, Complorama, coproduit avec franceinfo, et la Fondation Jean-Jaurès, partenaire de ses sondages. Les liens vers les fiches (noms propres), les mots-clés, les « à lire aussi », les plateformes de podcast et les captures d'écran hébergées par Conspiracy Watch ne sont pas comptés. Un encadré « Sources maison » apparaît quand plus de la moitié des preuves sont maison, quand aucune source extérieure n'est citée, ou quand le texte s'appuie sur l'entourage de Conspiracy Watch. Citer ses propres articles est normal : ce qui compte, c'est qu'une affirmation ne repose sur rien d'autre que cet écosystème. Quand c'est le cas, nous le signalons sous le constat.</p>
 <h2>6. Confirmer deux fois</h2><p>La vérification est faite par des agents d'intelligence artificielle, sous un <a href="https://github.com/CedHaurus/conspiracy-debunk/tree/main/protocole">protocole écrit et public</a>. Chaque problème relevé est repris par une seconde lecture contradictoire : un autre agent, qui dispose du constat et des preuves du premier, cherche d'abord à donner raison à Conspiracy Watch et ne confirme que sur preuve lue. Seuls les problèmes confirmés deux fois sont publiés. Les chiffres globaux (contradictoire, liens d'intérêt) sont, eux, mesurés en double lecture à l'aveugle : sur un échantillon tiré au sort, un second agent refait l'évaluation sans connaître la première ; chaque constat grave passe en plus par une contre-expertise où un agent joue l'avocat de Conspiracy Watch. Les règles sont fixées, et la publication décidée, par l'éditeur. Chaque constat est rédigé dans une phrase de publication qui dit précisément ce qui est reproché. Un constat <strong>établi</strong> repose sur la source de référence elle-même ; un constat signalé « source secondaire » repose sur une source de rang inférieur (presse, encyclopédie), faute d'avoir pu lire la source de référence. Nous n'avons pas sollicité Conspiracy Watch fiche par fiche : nous lui avons adressé <a href="/questions/">une seule demande</a>, qui couvre l'ensemble de nos constats. Sa réponse sera publiée en entier. Chaque fiche permet aussi de nous écrire pour ajouter ou rectifier une information.</p>
 <h2>7. Nous corriger</h2><p>Nous pouvons nous tromper. Chaque correction est datée et visible sur la fiche concernée. Le code du site et le protocole de vérification sont publics sur <a href="https://github.com/CedHaurus/conspiracy-debunk">GitHub</a>.</p>
+<h2 id="contradictoire">Le contradictoire</h2><p>Nous relevons que, dans 82 % de ses textes, Conspiracy Watch ne sollicite ni ne cite la personne dont il parle. Nous ne sollicitons pas Conspiracy Watch constat par constat : nous lui avons adressé une seule lettre de questions, le 27 novembre 2026, qui couvre l'ensemble de nos constats (<a href="/questions/">la lettre et son suivi</a>). Les deux situations ne sont pas les mêmes.</p>
+<p>Conspiracy Watch porte sur des personnes des jugements (« complotiste », « antisémite », « négationniste ») qui peuvent les atteindre dans leur vie professionnelle et personnelle. Leur version des faits n'est pas publique : on ne la connaît qu'en la leur demandant. Nos constats, eux, portent sur des textes publiés et sur des sources publiées. Chacun donne la phrase exacte, le lien vers le passage sur le site de Conspiracy Watch et la source qui la contredit : n'importe qui, Conspiracy Watch le premier, peut le contrôler et le contester. Nous ne qualifions pas les auteurs et ne leur prêtons aucune intention.</p>
+<p>Conspiracy Watch peut répondre à tout moment, sur l'ensemble ou sur un seul constat : sa réponse sera publiée en entier, et un constat contesté à raison est corrigé ou retiré, avec sa date (<a href="/mentions-legales/#droit-de-reponse">droit de réponse</a>). Les corrections qu'il a faites depuis notre relevé sont suivies une par une, avec leur chronologie, et portées à son crédit (<a href="/modifications/suivi/">suivi des modifications</a>).</p>
 <h2 id="historique-chiffres">Historique des chiffres</h2><p>Les pourcentages de l'accueil forment une édition datée. Ils ne bougent pas entre deux éditions, même quand nous vérifions de nouveaux textes entre-temps : seuls les compteurs (textes vérifiés, constats) avancent en temps réel. Chaque nouvelle édition est inscrite ici, avec l'ancienne valeur, la nouvelle et la raison du changement, y compris quand le changement va dans le sens de Conspiracy Watch.</p>
-<p><b>Édition en vigueur : {date_fr(ED['date'])}</b>, sur {nb(ED['textes'])} textes vérifiés. Valeurs précédentes : celles de l'accueil le 28/11/2026 au matin, <a href="{HISTORIQUE_WAYBACK}" rel="nofollow noopener">conservées par la Wayback Machine</a> (copie de 11 h 04 UTC).</p>
-<div class="tableau-defile"><table class="tableau"><thead><tr><th>Chiffre</th><th>Avant (28/11, matin)</th><th>Édition du {date_fr(ED['date'])}</th><th>Pourquoi</th></tr></thead><tbody>{"".join(f"<tr><td>{a}</td><td>{b}</td><td><b>{c}</b></td><td>{d}</td></tr>" for a, b, c, d in HISTORIQUE_CHIFFRES)}</tbody></table></div>
+<p><b>Édition en vigueur : {date_fr(ED['date'])}</b>, sur {nb(ED['textes'])} textes vérifiés. {NOTE_DATATION}</p>
+{"".join(f'<h3>Édition du {date_fr(d_)}</h3>' + (f'<p>Valeurs précédentes : celles de l\'accueil le 28/11/2026 au matin, <a href="{HISTORIQUE_WAYBACK}" rel="nofollow noopener">conservées par la Wayback Machine</a> (copie de 11 h 04 UTC).</p>' if d_ == "2026-11-28" else "") + f'<div class="tableau-defile"><table class="tableau"><thead><tr><th>Chiffre</th><th>{av_}</th><th>Édition du {date_fr(d_)}</th><th>Pourquoi</th></tr></thead><tbody>' + "".join(f"<tr><td>{a}</td><td>{b}</td><td><b>{c}</b></td><td>{d}</td></tr>" for a, b, c, d in L_) + "</tbody></table></div>" for d_, av_, L_ in HISTORIQUE_EDITIONS)}
 <h2>Ce que nous comptons</h2><p>Les pourcentages « problématiques » sont calculés sur les affirmations tranchées, sans les invérifiables. Les erreurs au sens strict regroupent : erreur, source contraire et citation tronquée.</p>
 <p><b>Sur quelles affirmations.</b> Nous ne relevons pas toutes les phrases d'un texte : nous retenons les affirmations vérifiables à enjeu, par ordre de priorité (justice, qualifications visant une personne, citations, chiffres, fonctions et dates), dans la limite de 25 par fiche et 15 par article. Nos taux décrivent donc ces affirmations à enjeu, celles qui engagent le plus Conspiracy Watch. Ils ne sont pas une estimation du taux d'erreur de toutes les phrases qu'il publie. Vérifier 100 % des textes d'une période ne veut pas dire avoir vérifié 100 % de leurs phrases.</p>
 <p><b>Trois situations distinctes.</b> Une affirmation contredite par une source de meilleur rang est une <b>erreur</b>. Une affirmation pour laquelle Conspiracy Watch ne donne aucune source et pour laquelle nous n'en avons trouvé aucune, après plusieurs recherches notées, est <b>non étayée</b> : ce n'est pas la preuve qu'elle est fausse. Une affirmation dont nous n'avons pas pu lire ou retrouver la source est <b>invérifiable</b> ou <b>inaccessible</b> : elle n'est comptée ni comme exacte ni comme problématique. Un reproche infirmé en seconde lecture redevient une affirmation exacte et reste dans le calcul.</p>
@@ -910,7 +1025,8 @@ _sig = [m for m in MODIFS if m["type"] == "signature effacée"]
 _ext = [m for m in MODIFS if m["type"] == "extrait complété"]
 _cw = [m for m in MODIFS if m["type"] in ("ajout CW", "retrait CW") and not m.get("en_faveur_de_cw")]
 _fav = [m for m in MODIFS if m.get("en_faveur_de_cw")]
-_autres = [m for m in MODIFS if m not in _sig + _ext + _cw + _fav]
+_sup = [m for m in MODIFS if m["type"] == "suppression sans mention"]
+_autres = [m for m in MODIFS if m not in _sig + _ext + _cw + _fav + _sup]
 def _grp(titre, intro, L):
     return f'<h2>{titre} <span class="nb-grp">({len(L)})</span></h2><p class="sous-procedes">{intro}</p>' + "".join(bloc_modif(m, True) for m in L) if L else ""
 def _suivi_liste():
@@ -927,10 +1043,11 @@ modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h
   <p>Les textes modifiés depuis notre relevé du 25/11/2026, sur le fond comme sur la forme, sont suivis sur une page à part : <a href="/modifications/suivi/">ce que Conspiracy Watch a modifié depuis Conspiracy Debunk</a>.</p>
   <p><b>Limites.</b> Une modification faite avant la première copie de la Wayback Machine est invisible. Quand une copie est incomplète, un passage absent n'a jamais été compté comme un ajout. Les articles payants, dont la page actuelle est tronquée, ne sont pas couverts.</p>
   {_grp("Signatures d'auteurs extérieurs retirées", "Des textes repris de Rue89, du Monde, de Libération, de Slate ou du Figaro sont aujourd'hui présentés comme publiés par « La Rédaction » ou par le seul média, sans mention. L'hypothèse la plus probable est une perte lors d'une migration du site, plutôt qu'une appropriation volontaire. Mais pour le lecteur d'aujourd'hui, ces textes ne sont plus attribués à leur auteur.", _sig)}
+  {_grp("Articles supprimés sans mention", "Articles que Conspiracy Watch a retirés de son site sans le signaler. Nos fiches restent en ligne, avec la copie de la version vérifiée.", _sup)}
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les huit corrections faites depuis notre relevé du 25/11/2026, six sont signalées dans le texte ; les deux de la fiche Isabelle Coutant-Peyre ne le sont que par une nouvelle date de mise à jour (<a href='/modifications/suivi/#N13777934'>détail</a>). Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
+  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les onze corrections faites depuis notre relevé du 25/11/2026, huit sont signalées dans le texte, dont deux du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>) et sur la liste Forteresse Europe, où la note n'a été ajoutée que l'après-midi, plusieurs heures après la correction (<a href='/modifications/suivi/#A13811451'>détail</a>). Les deux de la fiche Isabelle Coutant-Peyre ne le sont que par une nouvelle date de mise à jour (<a href='/modifications/suivi/#N13777934'>détail</a>). Celle du « Juif empoisonneur » ne l'est pas du tout, et elle n'est que partielle : la légende de la capture attribue toujours les propos à Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
 # toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
@@ -956,6 +1073,7 @@ def _bloc_dep(r):
     h_ = [f'<article class="affirmation modif" id="{e(r["id"])}"><div class="tete"><span class="badge neutre">{LIB_NAT.get(nat, e(nat))}</span>{sig}</div>{_titre_dep(r)}<p class="suivi-note">{quand}</p>']
     for c_ in r.get("corrections") or []:
         h_.append(f'<div class="constat"><h4>Ce qui est démontré</h4><p>{e(c_["formulation"])}</p></div>')
+    if r["id"] in CORR_TID: h_.append(chrono(r["id"], r.get("lien", "")))
     if nat == "date seule":
         h_.append("<p>La page est identique, caractère pour caractère, à notre copie du 25/11/2026. Seule la date de modification a changé.</p>")
     elif nat == "lecteur vidéo remplacé":
@@ -1151,7 +1269,7 @@ def _lib_man(m):
 lis = "".join((lambda d, n: f'<li><strong>Manifeste du {d}</strong> ({nb(n)} fichiers) : <a href="/preuves/{m}">manifeste</a> · <a href="/preuves/{m}.ots">preuve OpenTimestamps</a> · empreinte SHA-256 <code>{hashlib.sha256(open(os.path.join(pub, m), "rb").read()).hexdigest()}</code></li>')(*_lib_man(m)) for m in mans) or "<li>Premier manifeste en cours de constitution.</li>"
 _mans_h = sorted(re.findall(r"MANIFESTE-(\d{8}T\d{4})Z\.txt$", x_)[0] for x_ in os.listdir(os.path.join(ICI, "static", "preuves")) if re.search(r"MANIFESTE-\d{8}T\d{4}Z\.txt$", x_))
 _dern = (f"{_mans_h[-1][:4]}-{_mans_h[-1][4:6]}-{_mans_h[-1][6:8]}T{_mans_h[-1][9:11]}:{_mans_h[-1][11:13]}") if _mans_h else ""
-_n_arch = sum(1 for t in verifies if t["id"] in NOTRE and NOTRE[t["id"]].get("date_utc", "")[:16] <= _dern)
+_n_arch = sum(1 for t in verifies if (t["id"] in NOTRE and NOTRE[t["id"]].get("date_utc", "")[:16] <= _dern) or (t["id"] not in NOTRE and t["id"] in COLLECTE))
 _n_src = sum(1 for k_ in NOTRE if not re.fullmatch(r"[AN]\d+", str(k_)))
 _etat_arch = (f"<p><b>État de l'archive :</b> {nb(_n_arch)} des {nb(n_verif)} textes vérifiés sont archivés et horodatés."
               + (" Les textes vérifiés depuis le dernier manifeste sont en cours d'archivage ; ils seront couverts par le prochain manifeste." if _n_arch < n_verif else "") + "</p>")
@@ -1406,7 +1524,7 @@ _sp.run([sys.executable, os.path.join(ICI, "outils", "og_participer.py"), str(N_
 ecrire("/participer/", page("/participer/", "Vérifiez un texte avec nous · Conspiracy Debunk",
     f"{nb(N_A_VERIFIER)} textes de Conspiracy Watch attendent encore une vérification. Tirez-en un au hasard, vérifiez-le selon notre protocole, envoyez-nous votre travail : chaque contribution repasse par le protocole de Conspiracy Debunk.",
     _participer, actif="/participer/", og="og-participer.png", og_alt=f"Participer : vérifiez un texte de Conspiracy Watch avec Conspiracy Debunk. {nb(N_A_VERIFIER)} textes à vérifier, tirés au hasard.",
-    extra_head='<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script src="/participer.js?v=7" defer></script>'))
+    extra_head='<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script src="/participer.js?v=8" defer></script>'))
 ecrire("/donnees/", page("/donnees/", "Données ouvertes · Conspiracy Debunk", "Le registre complet des vérifications de Conspiracy Debunk en CSV, JSON et SQLite, sous licence CC BY 4.0 : crédit à Christophe Boutry obligatoire.", donnees, actif="/donnees/"))
 
 mentions = """<section class="une etroit"><p class="surtitre">Informations légales</p><h1>Mentions légales</h1></section>
