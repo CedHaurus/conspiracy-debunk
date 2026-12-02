@@ -262,6 +262,14 @@ HISTORIQUE_CHIFFRES = [
 # Éditions successives, la plus récente d'abord : (date de l'édition, libellé de la colonne « avant », lignes).
 # Règle (30/11/2026) : tout recalcul des chiffres figés est une nouvelle édition, avec sa date et sa ligne ici.
 HISTORIQUE_EDITIONS = [
+    ("2026-12-02", "Édition du 01/12 (2 884 textes)", [
+        ("Textes vérifiés", "2 884", "3 080", "Tous les textes publiés par Conspiracy Watch en 2011 et 2012 vérifiés selon le même protocole (lot L066, 196 textes)."),
+        ("Affirmations tranchées qui posent un problème confirmé", "14,6 %", "14,6 %", "Inchangé après l'ajout des textes."),
+        ("Erreurs au sens strict", "6,6 %", "6,6 %", "Inchangé."),
+        ("Liens d'intérêt non déclarés", "56 %", "56 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes sans contradictoire", "82 %", "82 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes avec un procédé rhétorique confirmé", "26,5 %", "25,5 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
+    ]),
     ("2026-12-01", "Édition du 30/11 (2 770 textes)", [
         ("Textes vérifiés", "2 770", "2 884", "Dépôts de lecteurs vérifiés selon le même protocole (lots L064 et L065, 114 textes)."),
         ("Affirmations tranchées qui posent un problème confirmé", "14,4 %", "14,6 %", "Effet des textes ajoutés."),
