@@ -17,20 +17,20 @@ Le site ne prend parti ni pour ni contre les personnes dont parle Conspiracy Wat
 
 ## Ce que nous avons trouvé
 
-Chiffres de référence de l'édition du 3 décembre 2026, sur 3 136 textes vérifiés. Ils portent sur les affirmations vérifiables à enjeu retenues dans chaque texte (justice, qualifications, citations, chiffres), pas sur toutes ses phrases. Ils ne changent qu'à une nouvelle édition datée. Chaque édition, avec ses anciennes valeurs et la raison du changement, figure dans l'[historique des chiffres](https://conspiracydebunk.info/methode/#historique-chiffres). Si ce fichier et le site diffèrent, le site fait foi : ce fichier n'est mis à jour qu'à l'enregistrement suivant du dépôt.
+Chiffres de référence de la seconde édition du 3 décembre 2026, sur 3 223 textes vérifiés. Ils portent sur les affirmations vérifiables à enjeu retenues dans chaque texte (justice, qualifications, citations, chiffres), pas sur toutes ses phrases. Ils ne changent qu'à une nouvelle édition datée. Chaque édition, avec ses anciennes valeurs et la raison du changement, figure dans l'[historique des chiffres](https://conspiracydebunk.info/methode/#historique-chiffres). Si ce fichier et le site diffèrent, le site fait foi : ce fichier n'est mis à jour qu'à l'enregistrement suivant du dépôt.
 
 | | |
 |---|---|
-| Affirmations tranchées qui posent un problème confirmé deux fois | **14,6 %** |
+| Affirmations tranchées qui posent un problème confirmé deux fois | **14,5 %** |
 | Erreurs au sens strict (fait faux, source contraire, citation tronquée) | **6,5 %** |
 | Textes où la personne visée n'est ni sollicitée ni citée | **82 %** |
 | Liens d'intérêt de Conspiracy Watch avec son sujet, non déclarés | **56 %** |
-| Textes avec au moins un procédé rhétorique confirmé (minimum) | **25,3 %** |
+| Textes avec au moins un procédé rhétorique confirmé (minimum) | **24,9 %** |
 | Modifications de fond non signalées au lecteur (88 changements de fond sur 121, relevés dans 97 articles, sur 546 articles comparés à leurs anciennes versions) | **3 sur 4** |
 
 Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent.
 
-Édition précédente, du 2 décembre 2026, sur 3 080 textes : 14,6 %, 6,6 %, 82 %, 56 %, 25,5 %, 3 sur 4. Édition du 1er décembre 2026, sur 2 884 textes : 14,6 %, 6,6 %, 82 %, 56 %, 26,5 %, 3 sur 4. Édition du 30 novembre 2026, sur 2 770 textes : 14,4 %, 6,7 %, 82 %, 56 %, 27 %, 3 sur 4. Édition du 28 novembre 2026, sur 2 351 textes : 14,5 %, 6,9 %, 82 %, 56 %, 29 %, 3 sur 4. Entre le 29 et le 30 novembre, le site a recalculé ces chiffres après chaque lot tout en gardant la date du 28 novembre ; c'est corrigé, chaque édition porte désormais la date de son calcul. Le registre complet est téléchargeable en [données ouvertes](https://conspiracydebunk.info/donnees/) (CSV, JSON, SQLite).
+Édition précédente, du 3 décembre 2026 au matin, sur 3 136 textes : 14,6 %, 6,5 %, 82 %, 56 %, 25,3 %, 3 sur 4. Édition du 2 décembre 2026, sur 3 080 textes : 14,6 %, 6,6 %, 82 %, 56 %, 25,5 %, 3 sur 4. Édition du 1er décembre 2026, sur 2 884 textes : 14,6 %, 6,6 %, 82 %, 56 %, 26,5 %, 3 sur 4. Édition du 30 novembre 2026, sur 2 770 textes : 14,4 %, 6,7 %, 82 %, 56 %, 27 %, 3 sur 4. Édition du 28 novembre 2026, sur 2 351 textes : 14,5 %, 6,9 %, 82 %, 56 %, 29 %, 3 sur 4. Entre le 29 et le 30 novembre, le site a recalculé ces chiffres après chaque lot tout en gardant la date du 28 novembre ; c'est corrigé, chaque édition porte désormais la date de son calcul. Le registre complet est téléchargeable en [données ouvertes](https://conspiracydebunk.info/donnees/) (CSV, JSON, SQLite).
 
 ## Comment nous vérifions
 

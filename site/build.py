@@ -52,7 +52,7 @@ def dh_fr(iso):
     j = date_fr(iso[:10]); return f"{j} à {int(iso[11:13])} h {iso[14:16]}" if len(iso) >= 16 else j
 def date_fr(d):
     try:
-        y, m, j = d[:10].split("-"); return f"{int(j)} {DATES_FR[int(m)-1]} {y}"
+        y, m, j = d[:10].split("-"); return f"{int(j)} {DATES_FR[int(m)-1]} {y}" + (" (seconde édition)" if d[10:] == "-2" else "")
     except Exception: return d or ""
 
 def slug_de(url, ident):
@@ -262,6 +262,14 @@ HISTORIQUE_CHIFFRES = [
 # Éditions successives, la plus récente d'abord : (date de l'édition, libellé de la colonne « avant », lignes).
 # Règle (30/11/2026) : tout recalcul des chiffres figés est une nouvelle édition, avec sa date et sa ligne ici.
 HISTORIQUE_EDITIONS = [
+    ("2026-12-03-2", "Édition du 03/12 au matin (3 136 textes)", [
+        ("Textes vérifiés", "3 136", "3 223", "Les 87 textes publiés par Conspiracy Watch en 2013 qui restaient à vérifier, vérifiés selon le même protocole (lot L068) : toute l'année 2013 est désormais vérifiée."),
+        ("Affirmations tranchées qui posent un problème confirmé", "14,6 %", "14,5 %", "Les nouveaux textes comptent un peu moins de problèmes en proportion."),
+        ("Erreurs au sens strict", "6,5 %", "6,5 %", "Inchangé après l'ajout des textes."),
+        ("Liens d'intérêt non déclarés", "56 %", "56 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes sans contradictoire", "82 %", "82 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes avec un procédé rhétorique confirmé", "25,3 %", "24,9 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
+    ]),
     ("2026-12-03", "Édition du 02/12 (3 080 textes)", [
         ("Textes vérifiés", "3 080", "3 136", "56 textes vérifiés en entier à partir des vérifications envoyées par des lecteurs (lot L067), selon le même protocole."),
         ("Affirmations tranchées qui posent un problème confirmé", "14,6 %", "14,6 %", "Inchangé après l'ajout des textes."),
@@ -1074,7 +1082,7 @@ modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les quatorze corrections faites depuis notre relevé du 25/11/2026, onze sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Deux autres, du 02/12/2026, sont signalées par une note datée, sans excuses : sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>) et celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
+  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les quinze corrections faites depuis notre relevé du 25/11/2026, douze sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Trois autres sont signalées par une note datée, sans excuses : le 02/12/2026, sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>) ; le 03/12/2026, sur Alice Walker (<a href='/modifications/suivi/#A13795509'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>) et celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
 # toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
