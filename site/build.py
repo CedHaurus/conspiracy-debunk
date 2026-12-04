@@ -262,6 +262,14 @@ HISTORIQUE_CHIFFRES = [
 # Éditions successives, la plus récente d'abord : (date de l'édition, libellé de la colonne « avant », lignes).
 # Règle (30/11/2026) : tout recalcul des chiffres figés est une nouvelle édition, avec sa date et sa ligne ici.
 HISTORIQUE_EDITIONS = [
+    ("2026-12-04", "Seconde édition du 03/12 (3 223 textes)", [
+        ("Textes vérifiés", "3 223", "3 378", "155 textes vérifiés selon le même protocole : 54 textes sur lesquels des lecteurs ont déposé une vérification et la dernière fiche qui restait (lot L069), puis 100 textes de 2014 et 2015 (lot L070). Toutes les fiches de Conspiracy Watch et tous les textes vérifiables de 2014 sont désormais vérifiés (restent 8 dessins ou textes quasi vides, exclus)."),
+        ("Affirmations tranchées qui posent un problème confirmé", "14,5 %", "14,5 %", "Inchangé après l'ajout des textes."),
+        ("Erreurs au sens strict", "6,5 %", "6,4 %", "Les nouveaux textes comptent peu d'erreurs au sens strict."),
+        ("Liens d'intérêt non déclarés", "56 %", "56 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes sans contradictoire", "82 %", "82 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes avec un procédé rhétorique confirmé", "24,9 %", "24,1 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
+    ]),
     ("2026-12-03-2", "Édition du 03/12 au matin (3 136 textes)", [
         ("Textes vérifiés", "3 136", "3 223", "Les 87 textes publiés par Conspiracy Watch en 2013 qui restaient à vérifier, vérifiés selon le même protocole (lot L068) : toute l'année 2013 est désormais vérifiée."),
         ("Affirmations tranchées qui posent un problème confirmé", "14,6 %", "14,5 %", "Les nouveaux textes comptent un peu moins de problèmes en proportion."),
