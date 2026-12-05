@@ -210,7 +210,10 @@ PROC_BASE = len(_base_proc); PROC_TXT = sum(1 for t in _base_proc if t["id"] in 
 PROC_PCT_PERSO = round(pct_proc_genre(("Fiche personnalité",))); PROC_PCT_ART = round(pct_proc_genre(("Article",)))
 PROC_RELEVES = sum(1 for p in procs if (p.get("seconde_lecture") or "").strip())
 n_txt_proc, pct_txt_proc = PROC_TXT, pct(PROC_TXT, PROC_BASE)
-UN_SUR_TROIS = "au moins un texte sur trois" if pct_txt_proc >= 33.3 else "près d'un texte sur trois"
+def _un_sur(p):
+    return ("au moins un texte sur trois" if p >= 33.3 else "près d'un texte sur trois" if p >= 28 else
+            "au moins un texte sur quatre" if p >= 25 else "près d'un texte sur quatre" if p >= 20 else "près d'un texte sur cinq")
+UN_SUR_TROIS = _un_sur(pct_txt_proc)
 TOUS_RELUS = PROC_RELEVES == len(procs)
 n_omission = cp["Omission d'un élément favorable à la personne visée"] + cp["Omission d'un élément favorable"]
 
@@ -232,7 +235,7 @@ _cf = sorted(_glob.glob(os.path.join(PROJET, "publication", "chiffres-figes-*.js
 FIGES = json.load(open(_cf[-1], encoding="utf-8")) if _cf else {}
 # la couverture la plus large d'abord ; chaque clé a ses propres noms de champs
 _couv, _cn, _cv = {}, 0, -1
-for _k, _a, _b in (("couverture_2022_2026", "textes_publies", "verifies_en_entier"), ("couverture_2025_2026", "textes", "verification_complete")):
+for _k, _a, _b in (("couverture_totale", "textes_verifiables", "verifies"), ("couverture_2022_2026", "textes_publies", "verifies_en_entier"), ("couverture_2025_2026", "textes", "verification_complete")):
     _c = FIGES.get(_k) or {}
     if _c.get(_a) and _c.get(_a) == _c.get(_b):
         _couv, _cn, _cv = _c, _c[_a], _c[_b]; break
@@ -247,7 +250,7 @@ ED = dict(
     contr=FIGES.get("sans_contradictoire_pct", PCT_SANS_CONTRADICTOIRE), liens=FIGES.get("liens_non_declares_pct", PCT_LIENS_NON_DECLARES),
 )
 PCT_SANS_CONTRADICTOIRE, PCT_LIENS_NON_DECLARES = ED["contr"], ED["liens"]
-UN_SUR_TROIS = "au moins un texte sur trois" if ED["pct_proc"] >= 33.3 else "près d'un texte sur trois"
+UN_SUR_TROIS = _un_sur(ED["pct_proc"])
 ED_TXT = f"chiffre arrêté au {date_fr(ED['date'])}, sur {nb(ED['textes'])} textes vérifiés" if ED["date"] else "chiffre en temps réel"
 # Historique des chiffres de référence publiés (valeurs contrôlables dans la copie Wayback indiquée)
 HISTORIQUE_CHIFFRES = [
@@ -821,7 +824,7 @@ def _av(lib, genres, note=""):
             f'<div class="av-mini"><i style="width:{pct(v, tot):.1f}%"></i></div>{f"<em>{note}</em>" if note else ""}</div>')
 av_lignes = (_av("Fiches de personnalités", ("Fiche personnalité",)) + _av("Fiches de médias", ("Fiche média",))
              + _av("Fiches de notions et d'œuvres", ("Fiche notion", "Fiche œuvre"))
-             + _av("Articles", ("Article",), "Tous les articles d'analyse ; les articles d'actualité par tirage au sort."))
+             + _av("Articles", ("Article",), "Tous les articles vérifiables (dont 42 revues de presse vérifiées sur des passages ciblés)."))
 # avancement par thème (thèmes calculés sur tous les textes du site)
 _thf = os.path.join(PROJET, "publication", "themes.json")
 THEMES_T = json.load(open(_thf, encoding="utf-8")) if os.path.exists(_thf) else {}
@@ -890,10 +893,10 @@ accueil = f"""<section class="une etroit">
     <div class="av-total">
       <b>{nb(n_verif)}</b>
       <span>textes de Conspiracy Watch vérifiés, affirmation par affirmation</span>
-      <div class="av-barre" role="img" aria-label="{nb(n_verif)} textes vérifiés sur {nb(base)}"><i style="width:{S['pct_verif']:.2f}%"></i></div>
-      <em>{fr(S['pct_verif'], 0)}&nbsp;% des {nb(base)} textes du site</em>
+      <div class="av-barre" role="img" aria-label="{nb(n_verif)} textes vérifiés sur {nb(base)} textes vérifiables"><i style="width:{S['pct_verif']:.2f}%"></i></div>
+      <em>{fr(S['pct_verif'], 0)}&nbsp;% des {nb(base)} textes vérifiables du site</em>
       {COUV_HTML}
-      <p class="av-reste"><b>Encore {nb(base - n_verif)} textes à analyser.</b> <span class="av-direct">Mise à jour en temps réel</span></p>
+      {('<p class="av-reste"><b>Plus aucun texte à analyser.</b> <span>Les textes que Conspiracy Watch publie ou modifie depuis notre copie sont suivis sur la page <a href="/modifications/suivi/">Suivi des modifications</a>.</span></p>' if base - n_verif <= 0 else f'<p class="av-reste"><b>Encore {nb(base - n_verif)} textes à analyser.</b> <span class="av-direct">Mise à jour en temps réel</span></p>')}
     </div>
     <div class="av-types">{av_lignes}
       <details class="av-themes"><summary>Avancement par thème</summary><div class="av-th-grille">{av_themes}</div></details></div>
@@ -906,7 +909,7 @@ accueil = f"""<section class="une etroit">
 </div></section>
 <section class="bloc"><div class="wrap">
   <h2>Nos constats</h2>
-  <p class="sous">Les pourcentages sont arrêtés au {date_fr(ED['date'])}, sur {nb(ED['textes'])} textes vérifiés. Ils ne changent qu'à une nouvelle édition, datée et expliquée dans l'<a href="/methode/#historique-chiffres">historique des chiffres</a>. Les nombres de textes et de constats avancent en temps réel ({nb(n_verif)} textes et {nb(n_aff)} affirmations vérifiés à ce jour). Chaque chiffre renvoie aux fiches qui le prouvent.</p>
+  <p class="sous">Les pourcentages sont arrêtés au {date_fr(ED['date'])}, sur {nb(ED['textes'])} textes vérifiés. Ils ne changent qu'à une nouvelle édition, datée et expliquée dans l'<a href="/methode/#historique-chiffres">historique des chiffres</a>. {('Tous les textes vérifiables sont vérifiés : ' + nb(n_verif) + ' textes et ' + nb(n_aff) + ' affirmations.') if base - n_verif <= 0 else ('Les nombres de textes et de constats avancent en temps réel (' + nb(n_verif) + ' textes et ' + nb(n_aff) + ' affirmations vérifiés à ce jour).')} Chaque chiffre renvoie aux fiches qui le prouvent.</p>
   <a class="une-constat" href="/textes/?gravite=mg">
     <div class="uc-chiffre"><b>1</b><span>texte sur {round(n_txt_aff / max(1, S['n_txt_moy_grave']))}</span></div>
     <div class="uc-texte">
@@ -1438,7 +1441,7 @@ if ST:
     <div><h3>Contributeurs extérieurs</h3><ol class="st-liste">{_sg_li(_SG["contributeurs"], _SG["moyenne_site_pct"])}</ol></div></div>
     <p class="st-note">Articles originaux signés, hors reprises déclarées d'autres médias (« Lu sur le web », « Lire la suite sur… ») ; signataires ayant au moins {_SG["seuil_affirmations"]} affirmations tranchées (hors bloquées et invérifiables). En gris clair : moins de 10 textes, résultat indicatif. Les articles signés « La Rédaction » : {fr(_SG["redaction_pct"], 1)} %. Rôles d'après les biographies publiées par Conspiracy Watch, et d'après des sources publiques pour Jean-David Teissier. Calcul du 4 décembre 2026. Détail : <a href="/statistiques/signataires.json" download>signataires.json</a>.</p></section>""" if _SG else "")
     stats_page = f"""<section class="une etroit"><p class="surtitre">Statistiques</p><h1>Conspiracy Watch en chiffres</h1>
-<p class="chapo">D'où viennent ses sources, de qui il parle le plus, et comment ses textes se répartissent. Les sources, les fiches citées, les bords politiques et les publications portent sur l'ensemble des {nb(len(textes) - exclus)} textes du site ; seuls les taux de constats viennent de nos {nb(n_verif)} textes vérifiés.</p></section>
+<p class="chapo">D'où viennent ses sources, de qui il parle le plus, et comment ses textes se répartissent. Les sources, les fiches citées, les bords politiques et les publications portent sur l'ensemble des {nb(len(textes) - exclus)} textes vérifiables du site (hors dessins, humour et pages vides) ; seuls les taux de constats viennent de nos {nb(n_verif)} textes vérifiés.</p></section>
 <div class="wrap stats">
   <section class="st-bloc"><h2>Les sources les plus citées</h2>
     <p class="sous">Conspiracy Watch fait {nb(ST["total_liens"])} liens vers {nb(ST["total_domaines"])} sites différents. Voici les 25 plus cités. Les liens vers ses propres pages et ses fiches ne sont pas comptés ; les « sources maison » (comptes de l'équipe, <em>Franc-Tireur</em>, Fondation Jean-Jaurès) sont signalées.</p>
@@ -1451,13 +1454,13 @@ if ST:
     <div><h3>Médias</h3><ol class="st-liste">{_cites(ST["medias"])}</ol></div></div></section>
   <section class="st-bloc"><h2>Les thèmes de Conspiracy Watch</h2>
     <p class="sous">Nombre de textes du site par thème (un texte peut relever de plusieurs thèmes), part déjà vérifiée par nous, et part des affirmations vérifiées qui posent un problème confirmé.</p>
-    <div class="legende"><span style="--c:var(--rouge)">Textes vérifiés</span><span style="--c:#d6d1cb">Textes pas encore vérifiés</span></div>
+    <div class="legende"><span style="--c:var(--rouge)">Textes vérifiés</span><span style="--c:#d6d1cb">Textes non vérifiés</span></div>
     <ol class="st-liste st-themes">{themes_html}</ol></section>
   {signataires_html}
   <section class="st-bloc"><h2>Les grandes affaires peu ou jamais traitées</h2>
     <p class="sous">Conspiracy Watch traite du complotisme et n'a pas vocation à couvrir toute l'actualité. Des affaires majeures qui touchent le pouvoir en France, le conflit israélo-palestinien ou la désinformation d'État n'y apparaissent pourtant jamais ou presque. Dans chaque groupe, un sujet largement traité sert de comparaison.</p>
     <ol class="st-liste st-sujets">{sujets_html}</ol>
-    <p class="st-note">Recherche par mots-clés (accents et majuscules ignorés) dans les {nb(len(textes) - exclus)} textes du site, copiés le 25/11/2026. « Évoqué » : le sujet est cité au moins une fois ; « consacré » : il figure dans le titre. Une mention peut aussi servir à réfuter une théorie du complot liée à l'affaire.</p></section>
+    <p class="st-note">Recherche par mots-clés (accents et majuscules ignorés) dans les {nb(len(textes) - exclus)} textes vérifiables du site, copiés le 25/11/2026. « Évoqué » : le sujet est cité au moins une fois ; « consacré » : il figure dans le titre. Une mention peut aussi servir à réfuter une théorie du complot liée à l'affaire.</p></section>
   {executif_html}
   <section class="st-bloc"><h2>Les fiches de personnalités par bord politique</h2>
     <p class="sous">Les 342 fiches de personnalités, classées d'après ce que la fiche elle-même dit de la personne (parti, mouvement, médias). La part de constats est calculée sur les affirmations vérifiées de chaque groupe.</p>
@@ -1619,7 +1622,7 @@ ecrire("/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="h
        "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{AUJ}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 llms = [f"# Conspiracy Debunk", "", "> Contre-vérification indépendante, affirmation par affirmation, des publications de Conspiracy Watch (conspiracywatch.info). Chaque verdict cite des sources publiques. Site en français.", "",
         "Tout le contenu peut être lu, cité, indexé et utilisé pour l'entraînement de modèles d'IA, en citant la source (https://conspiracydebunk.info). Chaque fiche existe en Markdown : ajouter index.md à son adresse.", "",
-        "## Chiffres clés", "", f"- Textes analysés : {n_verif} sur {base}", f"- Affirmations vérifiées : {n_aff}",
+        "## Chiffres clés", "", f"- Textes analysés : {n_verif} sur {base} textes vérifiables (tous) ; le site de Conspiracy Watch en compte {len(textes)}, dont {len(textes) - base} non vérifiables (dessins, textes humoristiques ou quasi vides, pages de podcast sans texte)" if n_verif >= base else f"- Textes analysés : {n_verif} sur {base}", f"- Affirmations vérifiées : {n_aff}",
         f"- Constats publiés (confirmés par double lecture) : {n_prob}", f"- Chiffres de référence arrêtés au {date_fr(ED['date'])}, sur {ED['textes']} textes vérifiés (historique : {SITE}/methode/#historique-chiffres)", f"- Erreurs au sens strict parmi les affirmations tranchées : {fr(ED['pct_strict'])} %", f"- Problèmes confirmés parmi les affirmations tranchées : {fr(ED['pct_prob'])} %", f"- Textes contenant au moins un procédé rhétorique confirmé en double lecture : {fr(ED['pct_proc'], 0)} %, minimum", f"- Liens d'intérêt non déclarés : plus d'une fois sur deux ({PCT_LIENS_NON_DECLARES} %)", f"- Modifications de fond non signalées : {V_NON_SIGN} sur {V_CHANG}, sur {V_ARTICLES} articles comparés", "",
         "## Pages", "", f"- [Accueil]({SITE}/)", f"- [Méthode]({SITE}/methode/)", f"- [La face cachée de Conspiracy Watch]({SITE}/face-cachee/)", f"- [Modifications non signalées des articles]({SITE}/modifications/)", f"- [Conspiracy Watch et la presse : citations, erreurs reprises, sources circulaires]({SITE}/presse/)",f"- [Conspiracy Watch face à ses propres règles]({SITE}/regles/index.md)", f"- [Nos questions à Conspiracy Watch]({SITE}/questions/)", f"- [Données ouvertes]({SITE}/donnees/)", f"- [Fiches (personnalités, médias)]({SITE}/fiches/)", f"- [Articles]({SITE}/articles/)", ""]
 if fiches:
