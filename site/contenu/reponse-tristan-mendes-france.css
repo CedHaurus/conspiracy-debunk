@@ -1,0 +1,42 @@
+.portrait{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:start;margin:10px 0 8px}
+@media (max-width:640px){.portrait{grid-template-columns:1fr}.portrait figure{max-width:240px}}
+.portrait figure{margin:0}
+.portrait img{display:block;width:100%;border:1px solid var(--gris-clair)}
+.portrait figcaption{font-size:13px;line-height:1.35;color:var(--gris);margin-top:6px}
+.portrait h3{margin:0 0 10px;font-size:26px}
+.badge-cw{display:inline-block;background:var(--noir);color:#fff;font:700 13px/1 var(--titre);letter-spacing:.1em;text-transform:uppercase;padding:7px 10px;margin:0 0 14px}
+.badge-cw b{color:#ff6a45}
+.liens-cw{margin:14px 0 0;padding:0;list-style:none}
+.liens-cw li{padding:9px 0 9px 26px;border-top:1px solid var(--gris-clair);position:relative}
+.liens-cw li:before{content:"■";color:var(--rouge);position:absolute;left:0;top:9px;font-size:13px}
+.citation-tmf{font-style:italic;border-left:4px solid var(--noir);padding:4px 0 4px 18px;margin:18px 0}
+.chiffres-forts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:26px 0}
+@media (max-width:800px){.chiffres-forts{grid-template-columns:1fr}}
+.chiffres-forts div{border-top:4px solid var(--rouge);background:var(--fond-doux);padding:16px 18px}
+.chiffres-forts b{display:block;font:800 38px/1 var(--titre);color:var(--rouge);margin-bottom:8px}
+.chiffres-forts span{font-size:16px;line-height:1.4;display:block}
+.duel{border:1px solid var(--gris-clair);margin:0 0 22px}
+.duel .il{background:var(--fond-doux);padding:14px 20px;font-size:17px}
+.duel .il:before{content:"Il écrit";display:block;font:700 12px/1 var(--titre);text-transform:uppercase;letter-spacing:.12em;color:var(--gris);margin-bottom:8px}
+.duel .moi{padding:16px 20px}
+.duel .moi:before{content:"Ce que montrent les faits";display:block;font:700 12px/1 var(--titre);text-transform:uppercase;letter-spacing:.12em;color:var(--rouge);margin-bottom:8px}
+.duel .moi p{margin:0 0 12px}.duel .moi p:last-child{margin:0}
+.duel h3{margin:0;padding:14px 20px 0;font-size:21px}
+table.net{width:100%;border-collapse:collapse;font-size:16px;margin:14px 0}
+table.net th,table.net td{border-bottom:1px solid var(--gris-clair);padding:8px 10px;text-align:left;vertical-align:top}
+table.net th{font-family:var(--titre);font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--gris)}
+table.net td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.net tr.fort td{font-weight:700;color:var(--rouge)}
+details.proc{border-top:1px solid var(--gris-clair);padding:12px 0}
+details.proc summary{cursor:pointer;font:700 19px/1.3 var(--titre);color:var(--noir)}
+details.proc summary span{color:var(--rouge);margin-right:8px}
+details.proc[open] summary{margin-bottom:10px}
+details.proc p{margin:0 0 12px}
+.reconnais{border-left:4px solid var(--ok);background:#eef5ef;padding:16px 22px;margin:22px 0}
+.reconnais h3{margin:0 0 8px;color:var(--ok)}
+.reconnais ul{margin:0;padding-left:20px}
+.reconnais li{margin:0 0 8px}
+.sobre{border-left:4px solid var(--noir);background:var(--fond-doux);padding:16px 22px;margin:22px 0}
+.sommaire-r{columns:2;gap:30px;font:600 16px/1.6 var(--titre);padding-left:20px}
+@media (max-width:640px){.sommaire-r{columns:1}}
+.note-src{font-size:15px;color:var(--gris)}
