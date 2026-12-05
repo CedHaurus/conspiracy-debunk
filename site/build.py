@@ -262,6 +262,14 @@ HISTORIQUE_CHIFFRES = [
 # Éditions successives, la plus récente d'abord : (date de l'édition, libellé de la colonne « avant », lignes).
 # Règle (30/11/2026) : tout recalcul des chiffres figés est une nouvelle édition, avec sa date et sa ligne ici.
 HISTORIQUE_EDITIONS = [
+    ("2026-12-05", "Édition du 04/12 (3 378 textes)", [
+        ("Textes vérifiés", "3 378", "3 725", "347 textes vérifiés selon le même protocole : 50 textes sur lesquels des lecteurs ont déposé une vérification (lot L071), puis les 297 derniers textes vérifiables, publiés de novembre 2015 à 2021 (lot L072). Tous les textes vérifiables de Conspiracy Watch sont désormais vérifiés ; restent exclus 171 textes non vérifiables (144 dessins, textes humoristiques ou quasi vides, 27 pages de podcast sans texte)."),
+        ("Affirmations tranchées qui posent un problème confirmé", "14,5 %", "14,5 %", "Inchangé après l'ajout des textes."),
+        ("Erreurs au sens strict", "6,4 %", "6,4 %", "Inchangé après l'ajout des textes."),
+        ("Liens d'intérêt non déclarés", "56 %", "56 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes sans contradictoire", "82 %", "82 %", "Inchangé (mesure par double lecture à l'aveugle)."),
+        ("Textes avec un procédé rhétorique confirmé", "24,1 %", "23,4 %", "Plus de textes vérifiés ; les procédés des nouveaux textes ont eu leur seconde lecture."),
+    ]),
     ("2026-12-04", "Seconde édition du 03/12 (3 223 textes)", [
         ("Textes vérifiés", "3 223", "3 378", "155 textes vérifiés selon le même protocole : 54 textes sur lesquels des lecteurs ont déposé une vérification et la dernière fiche qui restait (lot L069), puis 100 textes de 2014 et 2015 (lot L070). Toutes les fiches de Conspiracy Watch et tous les textes vérifiables de 2014 sont désormais vérifiés (restent 8 dessins ou textes quasi vides, exclus)."),
         ("Affirmations tranchées qui posent un problème confirmé", "14,5 %", "14,5 %", "Inchangé après l'ajout des textes."),
@@ -1411,6 +1419,24 @@ if ST:
     <p class="st-note">Copie du site du 25/11/2026. Restent {nb(_exc["NEUTRE"])} mentions factuelles et {nb(_exc["HORS_PERIODE"])} textes visant un gouvernement étranger ou antérieur à 2017. Le classement repose sur les passages qui nomment l'exécutif ; chaque débunk et chaque critique est justifié par une citation de Conspiracy Watch, vérifiée mot pour mot. Détail des {nb(_ex_n)} textes : <a href="/statistiques/cw-executif.json" download>cw-executif.json</a>.</p></section>""" if _EX else "")
     os.makedirs(os.path.join(SORTIE, "statistiques"), exist_ok=True)
     if _EX: shutil.copy(_exf, os.path.join(SORTIE, "statistiques", "cw-executif.json"))
+    # Taux d'erreurs par signataire (rapports/TAUX-PAR-SIGNATAIRE-20261204.md, articles originaux seulement)
+    _sgf = os.path.join(PROJET, "publication", "signataires.json")
+    _SG = json.load(open(_sgf, encoding="utf-8")) if os.path.exists(_sgf) else None
+    if _SG: shutil.copy(_sgf, os.path.join(SORTIE, "statistiques", "signataires.json"))
+    def _sg_li(L, moy):
+        mx_ = 20.0
+        return "".join(
+            f'<li class="{"infra" if x["erreurs_strictes_pct"] < moy else ""}{" peu" if x["textes_originaux"] < 10 else ""}"><span class="rang">{i}</span>'
+            f'<span class="nom-cite">{e(x["nom"])}<small>{e(x["role"])}</small></span>'
+            f'<span class="piste"><i style="width:{min(pct(x["erreurs_strictes_pct"], mx_), 100):.1f}%"></i><b style="left:{pct(moy, mx_):.1f}%"></b></span>'
+            f'<span class="val">{fr(x["erreurs_strictes_pct"], 1)} %<small> · {x["erreurs_strictes"]}/{x["affirmations_tranchees"]} · {x["textes_originaux"]} texte{"s" if x["textes_originaux"] > 1 else ""}</small></span></li>'
+            for i, x in enumerate(L, 1))
+    signataires_html = (f"""<section class="st-bloc" id="signataires"><h2>Qui se trompe le plus chez Conspiracy Watch ?</h2>
+    <p class="sous">Part d'erreurs strictes dans les articles signés, vérifiés affirmation par affirmation : erreur factuelle, source qui dit le contraire ou citation tronquée. Moyenne des articles originaux du site : {fr(_SG["moyenne_site_pct"], 1)} %.</p>
+    <div class="legende"><span style="--c:var(--rouge)">Au-dessus de la moyenne</span><span style="--c:#b9b4ae">En dessous</span><span class="leg-moy">Moyenne : {fr(_SG["moyenne_site_pct"], 1)} %</span></div>
+    <div class="st-deux st-sign"><div><h3>Journalistes et assimilés</h3><ol class="st-liste">{_sg_li(_SG["journalistes"], _SG["moyenne_site_pct"])}</ol></div>
+    <div><h3>Contributeurs extérieurs</h3><ol class="st-liste">{_sg_li(_SG["contributeurs"], _SG["moyenne_site_pct"])}</ol></div></div>
+    <p class="st-note">Articles originaux signés, hors reprises déclarées d'autres médias (« Lu sur le web », « Lire la suite sur… ») ; signataires ayant au moins {_SG["seuil_affirmations"]} affirmations tranchées (hors bloquées et invérifiables). En gris clair : moins de 10 textes, résultat indicatif. Les articles signés « La Rédaction » : {fr(_SG["redaction_pct"], 1)} %. Rôles d'après les biographies publiées par Conspiracy Watch, et d'après des sources publiques pour Jean-David Teissier. Calcul du 4 décembre 2026. Détail : <a href="/statistiques/signataires.json" download>signataires.json</a>.</p></section>""" if _SG else "")
     stats_page = f"""<section class="une etroit"><p class="surtitre">Statistiques</p><h1>Conspiracy Watch en chiffres</h1>
 <p class="chapo">D'où viennent ses sources, de qui il parle le plus, et comment ses textes se répartissent. Les sources, les fiches citées, les bords politiques et les publications portent sur l'ensemble des {nb(len(textes) - exclus)} textes du site ; seuls les taux de constats viennent de nos {nb(n_verif)} textes vérifiés.</p></section>
 <div class="wrap stats">
@@ -1427,6 +1453,7 @@ if ST:
     <p class="sous">Nombre de textes du site par thème (un texte peut relever de plusieurs thèmes), part déjà vérifiée par nous, et part des affirmations vérifiées qui posent un problème confirmé.</p>
     <div class="legende"><span style="--c:var(--rouge)">Textes vérifiés</span><span style="--c:#d6d1cb">Textes pas encore vérifiés</span></div>
     <ol class="st-liste st-themes">{themes_html}</ol></section>
+  {signataires_html}
   <section class="st-bloc"><h2>Les grandes affaires peu ou jamais traitées</h2>
     <p class="sous">Conspiracy Watch traite du complotisme et n'a pas vocation à couvrir toute l'actualité. Des affaires majeures qui touchent le pouvoir en France, le conflit israélo-palestinien ou la désinformation d'État n'y apparaissent pourtant jamais ou presque. Dans chaque groupe, un sujet largement traité sert de comparaison.</p>
     <ol class="st-liste st-sujets">{sujets_html}</ol>
@@ -1559,15 +1586,11 @@ donnees = f"""<section class="une etroit"><p class="surtitre">Données ouvertes<
   <p class="st-note">Les archives des pages de Conspiracy Watch et des sources sont, elles, horodatées dans des <a href="/preuves/">manifestes</a>.</p>
 </div>"""
 _participer = open(os.path.join(ICI, "contenu", "participer.html"), encoding="utf-8").read()
-# nombre de textes encore à vérifier (registre) : description, image de partage
-with sqlite3.connect("file:" + REGISTRE + "?mode=ro", uri=True) as _r:
-    N_A_VERIFIER = _r.execute("select count(*) from textes where statut='à faire' and coalesce(priorite,0)!=9").fetchone()[0]
-import subprocess as _sp
-_sp.run([sys.executable, os.path.join(ICI, "outils", "og_participer.py"), str(N_A_VERIFIER), os.path.join(ICI, "static", "img", "og-participer.png")], check=True)  # généré dans static/, copié ensuite avec le reste
-ecrire("/participer/", page("/participer/", "Vérifiez un texte avec nous · Conspiracy Debunk",
-    f"{nb(N_A_VERIFIER)} textes de Conspiracy Watch attendent encore une vérification. Tirez-en un au hasard, vérifiez-le selon notre protocole, envoyez-nous votre travail : chaque contribution repasse par le protocole de Conspiracy Debunk.",
-    _participer, actif="/participer/", og="og-participer.png", og_alt=f"Participer : vérifiez un texte de Conspiracy Watch avec Conspiracy Debunk. {nb(N_A_VERIFIER)} textes à vérifier, tirés au hasard.",
-    extra_head='<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script><script src="/participer.js?v=8" defer></script>'))
+# Participation close le 05/12/2026 : tous les textes vérifiables sont vérifiés (sauvegarde : ~/Conspiracy-site/sauvegardes-avant-cloture-participer-20261205/)
+ecrire("/participer/", page("/participer/", "Participer : vérifications closes · Conspiracy Debunk",
+    "Tous les textes vérifiables de Conspiracy Watch sont vérifiés : la vérification par les lecteurs est close. Merci aux participants ; leurs vérifications publiées sont listées ici. Un constat à contester : contact@conspiracydebunk.info.",
+    _participer, actif="/participer/",
+    extra_head='<script src="/participer-clos.js?v=1" defer></script>'))
 ecrire("/donnees/", page("/donnees/", "Données ouvertes · Conspiracy Debunk", "Le registre complet des vérifications de Conspiracy Debunk en CSV, JSON et SQLite, sous licence CC BY 4.0 : crédit à Christophe Boutry obligatoire.", donnees, actif="/donnees/"))
 
 mentions = """<section class="une etroit"><p class="surtitre">Informations légales</p><h1>Mentions légales</h1></section>

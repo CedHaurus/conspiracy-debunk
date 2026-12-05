@@ -47,73 +47,17 @@ textarea{min-height:64px;resize:vertical}
 </style>
 <main class="etroit" id="participer">
   <p class="surtitre">Participer</p>
-  <h1>Vérifiez un texte avec nous</h1>
-  <p class="chapo">Nous avons vérifié tout ce que Conspiracy Watch a publié depuis 2022. Il reste des textes plus anciens, jamais vérifiés. Nous vous en proposons un au hasard : vous le vérifiez selon notre protocole, puis vous nous envoyez votre travail.</p>
+  <h1>Les vérifications sont closes</h1>
+  <p class="chapo">Nous avons vérifié tous les textes vérifiables de Conspiracy Watch : 3 725 textes sur les 3 896 de notre copie du site du 25 novembre 2026. Les 171 autres sont des dessins, des textes humoristiques ou quasi vides et des pages de podcast sans texte : ils ne contiennent rien à vérifier. Il n'y a donc plus de texte à vous proposer.</p>
 
-  <div class="repasse"><p><b>Chaque contribution repassera par le protocole initial de Conspiracy Debunk.</b> Votre vérification nous sert de point de départ : nous refaisons nous-mêmes chaque contrôle à partir des sources, avec une seconde lecture indépendante qui cherche d'abord à donner raison à Conspiracy Watch, puis la validation de Christophe Boutry. Rien n'est publié tel quel.</p></div>
+  <div class="repasse"><p><b>Merci à celles et ceux qui ont participé.</b> Chaque vérification déposée est repassée par le protocole initial de Conspiracy Debunk : contrôle à partir des sources, seconde lecture indépendante qui cherche d'abord à donner raison à Conspiracy Watch, puis validation de Christophe Boutry. Rien n'a été publié tel quel.</p></div>
   <div class="compteur" aria-live="polite">
-    <div><b id="n-restants">…</b><span>textes encore à vérifier</span></div>
     <div><b id="n-deposes">…</b><span>vérifications déposées</span></div>
+    <div><b id="n-publies">…</b><span>vérifications publiées grâce à vous</span></div>
   </div>
 
-  <details class="protocole">
-    <summary>Le protocole, en 10 points (à lire avant de commencer)</summary>
-    <ol>
-      <li><b>Cherchez d'abord à donner raison à Conspiracy Watch.</b> Avant de retenir un problème, vérifiez si ce qu'il écrit peut être confirmé : dans le texte lui-même, dans ses liens et ses captures d'écran, ou dans une autre source fiable. Un problème n'est retenu que si cette recherche échoue.</li>
-      <li><b>Seule la page de Conspiracy Watch compte.</b> Si elle ne reproduit qu'un extrait d'un autre site (« Lire la suite »), ne vérifiez que l'extrait : la suite n'est pas son texte.</li>
-      <li><b>Lisez le texte en entier</b>, notes, légendes et mises à jour comprises, puis vérifiez ses affirmations factuelles : faits, dates, chiffres, citations, décisions de justice, qualités attribuées à une personne.</li>
-      <li><b>Remontez à la source primaire</b> : décision de justice, texte ou résultats officiels, document ou enregistrement d'origine, archive. À défaut, la presse de premier rang, en le signalant. Wikipédia et les moteurs de recherche orientent la recherche, ils ne prouvent rien.</li>
-      <li><b>Jugez le texte à sa date</b> : un fait survenu après la publication n'est pas une erreur, tout au plus une information non mise à jour.</li>
-      <li><b>Faits, pas opinions.</b> N'évaluez ni les analyses ni la thèse de l'auteur, et ne relevez pas un mot d'appréciation sur un fait non contesté (« cinglante », « très actif »). Relevez en revanche toute qualification ou accusation contre une personne nommée qui n'est appuyée sur aucun élément vérifiable.</li>
-      <li><b>Citations</b> : comparez-les à leur version complète. Une coupe n'est relevée que si elle modifie le sens.</li>
-      <li><b>Choisissez le verdict précis</b> : « source contraire » si la source dit l'inverse, « source qui ne dit pas cela » si elle dit autre chose ; indiquez la certitude (établi ou probable) et la portée.</li>
-      <li><b>Rédigez de façon neutre</b> : décrivez l'écart entre le texte et la source, sans prêter d'intention à l'auteur.</li>
-      <li><b>Si vous n'avez relevé aucune erreur, dites-le aussi.</b> Un texte exact est un résultat utile.</li>
-    </ol>
-    <p class="aide"><b>Rappel :</b> chaque contribution repasse par le protocole initial de Conspiracy Debunk (vérification à partir des sources, seconde lecture indépendante, validation) avant toute publication.</p>
-  </details>
+  <p>Vous pensez qu'un de nos constats est inexact, ou qu'une source nous a échappé ? Chaque fiche a un bouton « Contacter » ; vous pouvez aussi écrire à <a href="mailto:contact@conspiracydebunk.info">contact@conspiracydebunk.info</a>. Nous corrigeons et nous le signalons. Les textes que Conspiracy Watch publie ou modifie depuis notre copie sont suivis sur la page <a href="/modifications/suivi/">Suivi des modifications</a>.</p>
 
-  <div id="zone-tirage">
-    <button class="btn" id="tirer">Me proposer un texte au hasard</button>
-  </div>
-
-  <div id="zone-texte" hidden>
-    <article class="carte-texte">
-      <p class="meta" id="t-meta"></p>
-      <h2 id="t-titre"></h2>
-      <p><span class="etiquette" id="t-type"></span> <a id="t-lien" href="#" target="_blank" rel="noopener">Lire le texte sur conspiracywatch.info ↗</a></p>
-      <p class="aide" id="t-aide"></p>
-    </article>
-    <div class="bloc-ia">
-      <p><b>Vous travaillez avec une IA ?</b> Copiez ce prompt : il contient le lien du texte et notre protocole. Collez-le dans l'IA de votre choix, puis relisez sa réponse avant de la déposer.</p>
-      <p><button type="button" class="btn sec" id="copier-prompt">Copier le prompt pour une IA</button><span class="copie-ok" id="copie-ok" hidden>Copié !</span></p>
-      <p class="attention">Une IA peut inventer une citation ou une source. Ouvrez chaque lien qu'elle donne et vérifiez que la phrase citée figure bien dans le texte : c'est vous qui signez le dépôt, et nous comparons chaque citation au texte de Conspiracy Watch.</p>
-    </div>
-    <p><button class="btn sec" id="autre">Proposez-m'en un autre</button></p>
-
-    <form id="formulaire" novalidate>
-      <fieldset>
-        <legend>Votre vérification du texte</legend>
-        <p class="aide">Vérifiez le texte <b>en entier</b>, puis collez ici votre travail, d'un seul bloc. Pour chaque affirmation vérifiée, indiquez la phrase de Conspiracy Watch entre guillemets « … », votre verdict, et le lien de la source primaire. <b>Si tout est exact, dites-le aussi</b> : c'est un résultat utile.</p>
-        <p class="texte-seul">Ce formulaire n'accepte que du texte : pas de fichier, pas d'image, pas de mise en forme. Les sources se donnent par leur lien web (https://…).</p>
-        <label for="verification">Votre vérification</label>
-        <textarea id="verification" maxlength="30000" style="min-height:380px" placeholder="Exemple :&#10;&#10;1. « Condamné en 2019 pour diffamation » : ERREUR. Il a été relaxé en appel le 12/03/2020. Source : https://…&#10;&#10;2. « Le rapport de l'OMS publié le 4 mai » : EXACT. Source : https://…&#10;&#10;3. …&#10;&#10;Conclusion : aucune autre erreur trouvée (ou : texte entièrement exact)."></textarea>
-        <p class="aide" id="compte">0 caractère</p>
-      </fieldset>
-      <fieldset>
-        <legend>Vous</legend>
-        <label for="pseudo">Nom ou pseudo (facultatif)</label><input type="text" id="pseudo" maxlength="60">
-        <label class="case"><input type="checkbox" id="credit"> J'accepte que mon nom ou pseudo figure dans « Publié grâce à vous » si ma vérification est publiée.</label>
-      </fieldset>
-      <div class="cf-turnstile" data-sitekey="0x4AAAAAAGXYxwzdIz5U8-el" data-language="fr" data-theme="light" style="margin:18px 0 4px"></div>
-      <p class="aide">Vérification anti-robot (Cloudflare Turnstile) : aucune image à cliquer, aucune donnée publicitaire.</p>
-      <div id="retour"></div>
-      <div class="actions">
-        <button type="submit" class="btn" id="deposer">Déposer ma vérification</button>
-        <span class="aide">Dès qu'une vérification est déposée sur un texte, il n'est plus proposé à personne. Le dépôt n'est possible qu'à partir de 2 minutes après le tirage.</span>
-      </div>
-    </form>
-  </div>
   <section class="publies" aria-labelledby="titre-publies">
     <h2 id="titre-publies">Publié grâce à vous</h2>
     <p class="aide">Textes vérifiés par des lecteurs, relus en seconde lecture puis validés et publiés sur le site.</p>
