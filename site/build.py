@@ -349,10 +349,11 @@ HISTORIQUE_WAYBACK = "https://web.archive.org/web/20261128110415/https://conspir
 NAV = [("/", "Accueil"), ("/fiches/", "Les fiches"), ("/articles/", "Les articles"), ("/regles/", "Les règles de CW"), ("/face-cachee/", "La face cachée"), ("/presse/", "CW et la presse"), ("/statistiques/", "Statistiques"),
        ("/methode/", "Méthode"), ("/donnees/", "Données"), ("/participer/", "Participer")]
 
-def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_head="", og="og.png", og_alt=None):
+def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_head="", og="og.png", og_alt=None, robots_page=None):
     canon = SITE + chemin
     nav = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == actif else ""}>{l}</a></li>' for h, l in NAV)
-    robots = "noindex, nofollow" if MAQUETTE else "index, follow, max-image-preview:large, max-snippet:-1"
+    robots = "noindex, nofollow" if MAQUETTE else (robots_page or "index, follow, max-image-preview:large, max-snippet:-1")
+    if robots_page: NOINDEX.add(chemin)
     alt_md = f'<link rel="alternate" type="text/markdown" href="{md}">' if md else ""
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
     return f"""<!doctype html>
@@ -390,6 +391,7 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
 <meta name="twitter:image" content="{SITE}/img/{og}">
 <meta name="twitter:image:alt" content="Conspiracy Debunk : factchecker les fact-checkers.">
 {ld}{extra_head}
+<script src="/protection-lecture-v1.js"></script>
 </head>
 <body>
 <div class="bandeau-indep">Site indépendant, sans lien avec Conspiracy Watch ni avec l'Observatoire du conspirationnisme.</div>
@@ -405,13 +407,14 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
 <main>
 {corps}
 </main>
+{TIPEEE_BANDE if chemin != "/" else ""}
 <footer class="site"><div class="wrap">
   <div class="pied-cols">
     <div class="pied-marque"><a href="/"><img src="/img/logo.webp" width="1200" height="444" alt="Conspiracy Debunk, accueil" loading="lazy"></a>
       <p>Contre-vérification indépendante des publications de Conspiracy Watch, affirmation par affirmation, sources à l'appui.</p></div>
     <nav aria-label="Le site"><h4>Le site</h4><ul><li><a href="/fiches/">Les fiches</a></li><li><a href="/articles/">Les articles</a></li><li><a href="/regles/">Les règles de CW</a></li><li><a href="/face-cachee/">La face cachée</a></li><li><a href="/presse/">CW et la presse</a></li></ul></nav>
     <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/reponse-tristan-mendes-france/">Réponse à Tristan Mendès France</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/modifications/suivi/">Modifié depuis Conspiracy Debunk</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
-    <nav aria-label="Informations"><h4>Informations</h4><ul><li><a href="/mentions-legales/">Mentions légales</a></li><li><a href="/mentions-legales/#droit-de-reponse">Droit de réponse</a></li><li><a href="mailto:contact@conspiracydebunk.info">Contact</a></li><li><a href="/llms.txt">Pour les IA</a></li></ul></nav>
+    <nav aria-label="Informations"><h4>Informations</h4><ul><li><a href="/mentions-legales/">Mentions légales</a></li><li><a href="/mentions-legales/#droit-de-reponse">Droit de réponse</a></li><li><a href="mailto:contact@conspiracydebunk.info">Contact</a></li><li><a href="{TIPEEE}" rel="noopener" target="_blank">Soutenir sur Tipeee</a></li><li><a href="/llms.txt">Pour les IA</a></li></ul></nav>
   </div>
   <div class="pied-bas"><span>© {AUJ[:4]} Conspiracy Debunk · Un site de <a href="https://christopheboutry.com/" rel="author">Christophe Boutry</a></span><span>Données sous licence CC BY 4.0 · <a href="https://github.com/CedHaurus/conspiracy-debunk">Code et protocole sur GitHub</a></span></div>
 </div></footer>
@@ -421,7 +424,24 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
 </html>
 """
 
+TIPEEE = "https://fr.tipeee.com/christophe-boutry"
+TIPEEE_CARTE = f'''<aside class="tipeee-carte" aria-label="Soutenir Conspiracy Debunk">
+    <p class="tc-q">Vous voulez participer au prochain debunk&nbsp;?</p>
+    <p class="tc-t">Ce travail se fait texte par texte, source par source. Votre soutien décide de ce que je pourrai vérifier ensuite.</p>
+    <a class="tc-bouton" href="{TIPEEE}" rel="noopener" target="_blank">Soutenez-moi sur Tipeee <span aria-hidden="true">→</span></a>
+    <span class="tc-url">fr.tipeee.com/christophe-boutry</span>
+  </aside>'''
+TIPEEE_BANDE = f'''<aside class="tipeee-bande" aria-label="Soutenir Conspiracy Debunk"><div class="wrap"><p><b>Vous voulez participer au prochain debunk&nbsp;?</b> <span>Soutenez-moi sur Tipeee.</span></p><a href="{TIPEEE}" rel="noopener" target="_blank">Soutenir sur Tipeee <span aria-hidden="true">→</span></a></div></aside>'''
+
+NOINDEX = set()   # pages servies en noindex : hors sitemap
+EMPREINTES = {}   # chemin -> empreinte du contenu, sans les parties qui changent à chaque construction
+def _empreinte(html):
+    html = re.sub(r'<p class="maj">.*?</p>', "", html)
+    html = re.sub(r"\?v=[0-9a-zA-Z]+", "", html)
+    html = re.sub(r"© \d{4}", "", html)
+    return hashlib.sha1(html.encode("utf-8")).hexdigest()
 def ecrire(chemin_rel, contenu):
+    if chemin_rel.endswith("/") and contenu.lstrip().startswith("<!doctype html>"): EMPREINTES[chemin_rel] = _empreinte(contenu)
     p = os.path.join(SORTIE, chemin_rel.lstrip("/"))
     if p.endswith("/"): p += "index.html"
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -529,9 +549,9 @@ def dim_image(rel):
 AUTEUR_LD = {"@type": "Person", "name": "Christophe Boutry", "url": "https://christopheboutry.com/"}
 EDITEUR_LD = {"@type": "Organization", "name": "Conspiracy Debunk", "url": SITE, "logo": {"@type": "ImageObject", "url": SITE + "/img/icon-512.png"},
               "founder": AUTEUR_LD}
-def titre_page(titre, suffixe=" · fact-check Conspiracy Debunk", maxi=68):
+def titre_page(titre, suffixe=" · fact-check Conspiracy Debunk", maxi=68, court=" · Conspiracy Debunk"):
     titre = re.sub(r"\s+", " ", titre).strip()
-    if len(titre) + len(suffixe) > maxi: suffixe = " · Conspiracy Debunk"
+    if len(titre) + len(suffixe) > maxi: suffixe = court
     place = maxi - len(suffixe)
     if len(titre) > place: titre = titre[:place - 1].rsplit(" ", 1)[0].rstrip(" :,;–-") + "…"
     return titre + suffixe
@@ -539,6 +559,7 @@ def resume_meta(t):
     if pubs(t["id"]): return resume(t, 158)
     n_ = len(aff_par.get(t["id"], []))
     nat = "L'article" if t["genre"] == "Article" else "La fiche"
+    if not n_: return f"{nat} « {t['titre']} » de Conspiracy Watch ne contient aucune affirmation factuelle à vérifier."[:160]
     s_ = f"{nat} « {t['titre']} » de Conspiracy Watch : {n_} affirmations vérifiées une par une, aucun problème confirmé. Sources à l'appui."
     return s_ if len(s_) <= 160 else (s_[:157].rsplit(" ", 1)[0] + "…")
 def resume(t, n=220):
@@ -776,7 +797,9 @@ for t in fiches:
         {"@type": "ListItem", "position": 2, "name": "Les articles" if section(t) == "articles" else "Les fiches", "item": f"{SITE}/{section(t)}/"},
         {"@type": "ListItem", "position": 3, "name": t["titre"], "item": SITE + chemin}]}
     ld = {"@context": "https://schema.org", "@graph": [_cr, _fil]}
-    ecrire(chemin, page(chemin, titre_page(t["titre"]), resume_meta(t), corps, md=chemin + "index.md", jsonld=ld, actif=f"/{section(t)}/"))
+    _tp = titre_page(t["titre"], " · article de Conspiracy Watch vérifié" if t["genre"] == "Article" else " · fiche Conspiracy Watch vérifiée")
+    ecrire(chemin, page(chemin, _tp, resume_meta(t), corps, md=chemin + "index.md", jsonld=ld, actif=f"/{section(t)}/",
+                        robots_page=None if A else "noindex, follow"))  # texte sans affirmation vérifiable : page vide pour Google
     ecrire(chemin + "index.md", "\n".join(md))
 
 # ---------------------------------------------------------------- accueil
@@ -862,32 +885,48 @@ for t in _cand:
 def _pl(n, mot): return f"{n} {mot}{'s' if n > 1 else ''}"
 vign = "".join(f'<a class="vignette {pire(t["id"])}" href="{lien(t)}"><span class="meta">{e(t["genre"])} · {_pl(len(pubs(t["id"])), "problème")} {"confirmé" + ("s" if len(pubs(t["id"])) > 1 else "")} sur {len(aff_par.get(t["id"], []))}</span><h3>{e(t["titre"])}</h3><p>{e(resume(t, 170))}</p></a>' for t in recents)
 
-accueil = f"""<section class="une etroit">
-  <p class="surtitre">Contre-enquête</p>
-  <h1>Qui vérifie les vérificateurs&nbsp;?</h1>
-  <p class="chapo">Conspiracy Debunk contre-vérifie, une par une, les publications de Conspiracy Watch, le site qui se présente comme la référence française de la lutte contre le complotisme.</p>
-</section>
-<section class="preambule etroit">
-  <a class="logo-cw" href="https://www.conspiracywatch.info/" rel="nofollow noopener" title="Le site de Conspiracy Watch"><img src="/images/logo-conspiracy-watch.webp" width="700" height="192" alt="Logo de Conspiracy Watch, « Les faits contre le complotisme »"><span>conspiracywatch.info ↗</span></a>
-  <p>Créé en 2007 par Rudy Reichstadt et édité par l'Observatoire du conspirationnisme, une association loi de 1901, Conspiracy Watch se présente comme la référence de la lutte contre la désinformation complotiste en France. Le site a reçu <strong>au moins 428&nbsp;000&nbsp;€ d'argent public entre 2017 et 2025</strong>, notamment de la DILCRAH, service du Premier ministre, du fonds interministériel de prévention de la délinquance et de la radicalisation (CIPDR) et du Fonds Marianne. Il est soutenu financièrement par la Fondation pour la Mémoire de la Shoah. Son fondateur a siégé à la commission Bronner, installée par l'Élysée, et le site participe à l'Observatoire de la haine en ligne de l'Arcom. Médias et institutions le citent comme une source de confiance.</p>
-  <p class="fort">Peu se sont demandé si ce média respectait lui-même les règles qu'il exige des autres. Nous avons vérifié ses textes un par un. Parmi les affirmations que nous avons pu trancher, <mark>{fr(ED['pct_prob'])}&nbsp;% posent un problème confirmé par une double lecture</mark>, et <mark>{fr(ED['pct_strict'])}&nbsp;% sont des erreurs au sens strict</mark> : faits faux, citations tronquées, sources qui disent autre chose. <span class="ed-chiffres">Chiffres arrêtés au {date_fr(ED['date'])}, sur {nb(ED['textes'])} textes ; <a href="/methode/#historique-chiffres">historique des chiffres</a>.</span></p>
-  <ul class="denonce">
-    <li><a href="/textes/?probleme=citation"><mark>{nb(S['n_tronq'])} citations tronquées</mark> et <mark>{nb(S['n_contraire'])} sources</mark> qui ne disent pas ce que Conspiracy Watch leur fait dire.</a></li>
-    <li><a href="/textes/?probleme=p%C3%A9rim%C3%A9">Des <mark>relaxes, non-lieux et acquittements passés sous silence</mark> : {nb(S['n_perime'])} affirmations périmées, et 60&nbsp;% des fiches de personnalités non mises à jour depuis 2023.</a></li>
-    <li>Dans environ <mark>8 textes sur 10</mark>, la personne visée n'est ni sollicitée ni citée.</li>
-    <li>Quand Conspiracy Watch a un lien avec son sujet, il <mark>ne le déclare pas plus d'une fois sur deux</mark>.</li>
-    <li><a href="/textes/?procede=oui"><mark>{UN_SUR_TROIS[0].upper() + UN_SUR_TROIS[1:]}</mark> contient un procédé rhétorique : amalgame, omission d'un élément favorable, qualification non démontrée.</a></li>
-    <li><a href="/modifications/">Des textes modifiés après coup, <mark>sans le signaler dans 3 cas sur 4</mark>.</a></li>
-  </ul>
-  <p class="vers-cas"><a class="bouton-cas" href="#emblematiques">Lire les cas emblématiques <span aria-hidden="true">↓</span></a> <a class="bouton-cas secondaire" href="/textes/?gravite=grave">Toutes les erreurs graves</a></p>
+accueil = f"""<section class="acc-une"><div class="wrap acc-une-grille">
+  <div class="acc-une-texte">
+    <p class="surtitre">Contre-enquête</p>
+    <h1>Qui vérifie les vérificateurs&nbsp;?</h1>
+    <p class="chapo">Conspiracy Debunk contre-vérifie, une par une, les publications de Conspiracy Watch, le site qui se présente comme la référence française de la lutte contre le complotisme.</p>
+    <p class="vers-cas"><a class="bouton-cas" href="#emblematiques">Lire les cas emblématiques <span aria-hidden="true">↓</span></a> <a class="bouton-cas secondaire" href="/textes/?gravite=grave">Toutes les erreurs graves</a></p>
+  </div>
+  <aside class="acc-verdict" aria-label="Résultat de la contre-vérification">
+    <p class="acc-v-tete">{nb(ED['textes'])} textes de Conspiracy Watch vérifiés, affirmation par affirmation</p>
+    <div class="acc-v-chiffre"><b>{fr(ED['pct_prob'])}<small>&nbsp;%</small></b><span>des affirmations tranchées posent un problème confirmé par une double lecture</span></div>
+    <div class="acc-v-chiffre"><b>{fr(ED['pct_strict'])}<small>&nbsp;%</small></b><span>sont des erreurs au sens strict : faits faux, citations tronquées, sources qui disent autre chose</span></div>
+    <p class="acc-v-date">Chiffres arrêtés au {date_fr(ED['date'])} · <a href="/methode/#historique-chiffres">historique des chiffres</a></p>
+  </aside>
+</div></section>
+<section class="acc-contexte"><div class="wrap acc-ctx-grille">
+  <div class="preambule">
+    <a class="logo-cw" href="https://www.conspiracywatch.info/" rel="nofollow noopener" title="Le site de Conspiracy Watch"><img src="/images/logo-conspiracy-watch.webp" width="700" height="192" alt="Logo de Conspiracy Watch, « Les faits contre le complotisme »"><span>conspiracywatch.info ↗</span></a>
+    <p>Créé en 2007 par Rudy Reichstadt et édité par l'Observatoire du conspirationnisme, une association loi de 1901, Conspiracy Watch se présente comme la référence de la lutte contre la désinformation complotiste en France. Le site a reçu <strong>au moins 428&nbsp;000&nbsp;€ d'argent public entre 2017 et 2025</strong>, notamment de la DILCRAH, service du Premier ministre, du fonds interministériel de prévention de la délinquance et de la radicalisation (CIPDR) et du Fonds Marianne. Il est soutenu financièrement par la Fondation pour la Mémoire de la Shoah. Son fondateur a siégé à la commission Bronner, installée par l'Élysée, et le site participe à l'Observatoire de la haine en ligne de l'Arcom. Médias et institutions le citent comme une source de confiance.</p>
+  </div>
+  <div class="acc-trouve">
+    <h2>Ce que nous avons trouvé</h2>
+    <p class="fort">Peu se sont demandé si ce média respectait lui-même les règles qu'il exige des autres. Nous avons vérifié ses textes un par un. Parmi les affirmations que nous avons pu trancher, <mark>{fr(ED['pct_prob'])}&nbsp;% posent un problème confirmé par une double lecture</mark>, et <mark>{fr(ED['pct_strict'])}&nbsp;% sont des erreurs au sens strict</mark> : faits faux, citations tronquées, sources qui disent autre chose. <span class="ed-chiffres">Chiffres arrêtés au {date_fr(ED['date'])}, sur {nb(ED['textes'])} textes ; <a href="/methode/#historique-chiffres">historique des chiffres</a>.</span></p>
+    <ul class="denonce acc-denonce">
+      <li><a href="/textes/?probleme=citation"><mark>{nb(S['n_tronq'])} citations tronquées</mark> et <mark>{nb(S['n_contraire'])} sources</mark> qui ne disent pas ce que Conspiracy Watch leur fait dire.</a></li>
+      <li><a href="/textes/?probleme=p%C3%A9rim%C3%A9">Des <mark>relaxes, non-lieux et acquittements passés sous silence</mark> : {nb(S['n_perime'])} affirmations périmées, et 60&nbsp;% des fiches de personnalités non mises à jour depuis 2023.</a></li>
+      <li>Dans environ <mark>8 textes sur 10</mark>, la personne visée n'est ni sollicitée ni citée.</li>
+      <li>Quand Conspiracy Watch a un lien avec son sujet, il <mark>ne le déclare pas plus d'une fois sur deux</mark>.</li>
+      <li><a href="/textes/?procede=oui"><mark>{UN_SUR_TROIS[0].upper() + UN_SUR_TROIS[1:]}</mark> contient un procédé rhétorique : amalgame, omission d'un élément favorable, qualification non démontrée.</a></li>
+      <li><a href="/modifications/">Des textes modifiés après coup, <mark>sans le signaler dans 3 cas sur 4</mark>.</a></li>
+    </ul>
+  </div>
+</div></section>
+<section class="acc-engagement"><div class="wrap acc-eng-grille">
   <div class="encadre pourquoi"><h4>Pourquoi ce site</h4>
     <p>Conspiracy Watch fait autorité. Ses textes sont repris par la presse nationale et cités par les institutions, et le site est financé en partie par de l'argent public. Une telle influence appelle une rigueur à sa hauteur : c'est cette rigueur que nous vérifions. Quand on accuse des personnes ou qu'on leur attribue une étiquette, on n'a pas droit à l'erreur, même la plus minime.</p>
     <p>Conspiracy Debunk ne prend parti ni pour ni contre les personnes dont parle Conspiracy Watch, et ne revient pas sur les faits établis. Son seul objet est de relever, preuves à l'appui, les erreurs, les citations tronquées, les sources mal rapportées et les procédés qui n'ont pas leur place dans un média de vérification des faits.</p>
     <p>Je n'ai aucun lien avec Conspiracy Watch. Je ne connais ni son éditeur, ni ses journalistes, ni aucun de ses membres, et je n'ai avec eux ni litige ni relation. Mon seul contact avec eux est <a href="/questions/">la lettre de questions</a> publiée sur ce site.</p>
     <p class="devise">Une seule règle : les faits, les preuves, la rigueur.</p>
     <p class="signature">Christophe Boutry, éditeur</p></div>
-</section>
-<section class="bloc"><div class="etroit">
+  {TIPEEE_CARTE}
+</div></section>
+<section class="bloc acc-avancement"><div class="wrap">
   <h2>Avancement</h2>
   <div class="avancement">
     <div class="av-total">
@@ -900,13 +939,15 @@ accueil = f"""<section class="une etroit">
     </div>
     <div class="av-types">{av_lignes}
       <details class="av-themes"><summary>Avancement par thème</summary><div class="av-th-grille">{av_themes}</div></details></div>
+    <div class="av-cote">
+      <form class="par-adresse" action="/textes/" method="get" role="search">
+        <label for="adresse-cw"><b>Vous lisez un article de Conspiracy Watch ?</b> Collez son adresse : nous vous montrons ce que nous y avons vérifié.</label>
+        <div class="pa-champ"><input id="adresse-cw" type="search" name="q" minlength="3" required inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.conspiracywatch.info/…"><button type="submit">Vérifier</button></div>
+      </form>
+      <p class="av-note"><a href="/questions/">Nos questions à Conspiracy Watch</a> : une seule demande pour l'ensemble de nos constats, sans réponse à ce jour.</p>
+      <p class="av-note"><a href="/reponse-tristan-mendes-france/">Ma réponse à Tristan Mendès France</a>, membre de l'Observatoire du conspirationnisme, qui a publié une critique de ce site.</p>
+    </div>
   </div>
-  <p class="av-note"><a href="/questions/">Nos questions à Conspiracy Watch</a> : une seule demande pour l'ensemble de nos constats, sans réponse à ce jour.</p>
-  <p class="av-note"><a href="/reponse-tristan-mendes-france/">Ma réponse à Tristan Mendès France</a>, membre de l'Observatoire du conspirationnisme, qui a publié une critique de ce site.</p>
-  <form class="par-adresse" action="/textes/" method="get" role="search">
-    <label for="adresse-cw"><b>Vous lisez un article de Conspiracy Watch ?</b> Collez son adresse : nous vous montrons ce que nous y avons vérifié.</label>
-    <div class="pa-champ"><input id="adresse-cw" type="search" name="q" minlength="3" required inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.conspiracywatch.info/…"><button type="submit">Vérifier</button></div>
-  </form>
 </div></section>
 <section class="bloc"><div class="wrap">
   <h2>Nos constats</h2>
@@ -948,8 +989,8 @@ accueil = f"""<section class="une etroit">
   <div class="grille-fiches">{vign}</div>
   <p><a href="/fiches/">Toutes les fiches →</a> &nbsp; <a href="/articles/">Tous les articles →</a></p>
 </div></section>"""
-ecrire("/", page("/", "Conspiracy Debunk : factchecker les fact-checkers",
-                 "Les publications de Conspiracy Watch contre-vérifiées une par une, sources à l'appui.", accueil,
+ecrire("/", page("/", "Conspiracy Watch vérifié, texte par texte · Conspiracy Debunk",
+                 f"Les {nb(n_verif)} textes de Conspiracy Watch vérifiés affirmation par affirmation : erreurs, citations tronquées, liens d'intérêt non déclarés. Factchecker les fact-checkers.", accueil,
                  jsonld={"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "name": "Conspiracy Debunk", "url": SITE + "/", "inLanguage": "fr-FR", "publisher": EDITEUR_LD,
                          "description": "Les publications de Conspiracy Watch vérifiées affirmation par affirmation, sources à l'appui."}, EDITEUR_LD]},
                  actif="/"))
@@ -1026,9 +1067,9 @@ def page_liste(chemin, surtitre, titre, chapo, base, groupes, actif, themes=""):
     ecrire(chemin, page(chemin, f"{titre} · Conspiracy Debunk", chapo, corps, actif=actif))
 
 nb_f = sum(1 for t in fiches if t["genre"] != "Article"); nb_a = sum(1 for t in fiches if t["genre"] == "Article")
-page_liste("/fiches/", "Les fiches", "Les fiches vérifiées", f"{nb(nb_f)} notices de personnalités et de médias publiées par Conspiracy Watch, vérifiées affirmation par affirmation.", "fiches", [G_TYPE_F, G_GRAV, G_PROB, G_PROC, G_AUTO], "/fiches/", g_themes(("Fiche personnalité", "Fiche média")))
-page_liste("/articles/", "Les articles", "Les articles vérifiés", f"{nb(nb_a)} articles de Conspiracy Watch, vérifiés affirmation par affirmation.", "articles", [G_RUB, G_PER, G_GRAV, G_PROB, G_PROC, G_AUTO], "/articles/", g_themes(("Article",)))
-page_liste("/textes/", "Tous les textes", "Tous les textes vérifiés", "Fiches et articles de Conspiracy Watch, vérifiés affirmation par affirmation.", "", [G_TYPE_T, G_GRAV, G_PROB, G_PROC, G_AUTO], None, g_themes(("Fiche personnalité", "Fiche média", "Article")))
+page_liste("/fiches/", "Les fiches", "Les fiches de Conspiracy Watch vérifiées", f"{nb(nb_f)} notices de personnalités et de médias publiées par Conspiracy Watch, vérifiées affirmation par affirmation.", "fiches", [G_TYPE_F, G_GRAV, G_PROB, G_PROC, G_AUTO], "/fiches/", g_themes(("Fiche personnalité", "Fiche média")))
+page_liste("/articles/", "Les articles", "Les articles de Conspiracy Watch vérifiés", f"{nb(nb_a)} articles de Conspiracy Watch, vérifiés affirmation par affirmation.", "articles", [G_RUB, G_PER, G_GRAV, G_PROB, G_PROC, G_AUTO], "/articles/", g_themes(("Article",)))
+page_liste("/textes/", "Tous les textes", "Tous les textes de Conspiracy Watch vérifiés", "Fiches et articles de Conspiracy Watch, vérifiés affirmation par affirmation.", "", [G_TYPE_T, G_GRAV, G_PROB, G_PROC, G_AUTO], None, g_themes(("Fiche personnalité", "Fiche média", "Article")))
 
 # ---------------------------------------------------------------- pages fixes
 def _bloc_concordance():
@@ -1102,7 +1143,7 @@ modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les quinze corrections faites depuis notre relevé du 25/11/2026, douze sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Trois autres sont signalées par une note datée, sans excuses : le 02/12/2026, sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>) ; le 03/12/2026, sur Alice Walker (<a href='/modifications/suivi/#A13795509'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>) et celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
+  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les vingt et une corrections faites depuis notre relevé du 25/11/2026, dix-sept sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Huit autres sont signalées par une note datée, sans excuses : le 02/12/2026, sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>) ; le 03/12/2026, sur Alice Walker (<a href='/modifications/suivi/#A13795509'>détail</a>) ; le 06/12/2026, sur Tariq Ramadan (<a href='/modifications/suivi/#A13813980'>détail</a>), sur Robert Ménard (<a href='/modifications/suivi/#A13782778'>détail</a>), sur Damien Viguier (<a href='/modifications/suivi/#N13777717'>détail</a>) et sur Louisa Ben Fakir (<a href='/modifications/suivi/#A13792719'>détail</a>) ; le 08/12/2026, sur la nationalité d'une victime de l'Hypercacher, dans l'article sur Francesca Albanese (<a href='/modifications/suivi/#A13814419'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>) celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), et celle de la fiche Komsomolskaïa Pravda, réécrite le 06/12/2026 (<a href='/modifications/suivi/#N13810627'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
 # toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
@@ -1313,7 +1354,7 @@ regles = f"""<section class="une etroit"><p class="surtitre">Les règles de CW</
 </div>"""
 ecrire("/regles/", page("/regles/", "Conspiracy Watch face à ses propres règles · Conspiracy Debunk", f"{len(ENG)} engagements écrits de Conspiracy Watch confrontés à nos mesures : liens d'intérêt, mises à jour, corrections, crédit des auteurs.", regles, actif="/regles/"))
 ecrire("/regles/index.md", "\n".join([f"# Conspiracy Watch face à ses propres règles", ""] + [f"## {x['engagement']} ({x['verdict']})\n\n> {x['citation']}\n\n{x['mesure']}\n" for x in ENG_PUB]))
-ecrire("/methode/", page("/methode/", "Méthode · Conspiracy Debunk", "Comment Conspiracy Debunk vérifie les publications de Conspiracy Watch.", methode, actif="/methode/"))
+ecrire("/methode/", page("/methode/", "Méthode : comment nous vérifions Conspiracy Watch · Conspiracy Debunk", "Comment Conspiracy Debunk vérifie les publications de Conspiracy Watch.", methode, actif="/methode/"))
 
 face = open(os.path.join(ICI, "contenu", "face-cachee.html"), encoding="utf-8").read()
 pub = os.path.join(ICI, "static", "preuves")
@@ -1624,9 +1665,24 @@ for racine, dossiers, fichiers_ in os.walk(os.path.join(ICI, "static")):
         src = os.path.join(racine, f); rel = os.path.relpath(src, os.path.join(ICI, "static"))
         dst = os.path.join(SORTIE, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
 
-urls = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/modifications/suivi/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/", "/reponse-tristan-mendes-france/"] + [lien(t) for t in fiches]
+urls_ = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/modifications/suivi/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/", "/reponse-tristan-mendes-france/"] + [lien(t) for t in fiches]
+urls = [u for u in urls_ if u not in NOINDEX]
+# lastmod = date à laquelle le contenu de la page a réellement changé (empreinte gardée d'une construction à l'autre) ;
+# première fois : date de vérification de la fiche (ou de sa dernière modification suivie), aujourd'hui pour les autres pages.
+_f_dates = os.path.join(ICI, "sitemap-dates.json")
+_dates = json.load(open(_f_dates, encoding="utf-8")) if os.path.exists(_f_dates) else {}
+_init = {lien(t): max([(t["verifie_le"] or AUJ)[:10]] + ([max(SUIVI[t["id"]]["modifs"])[:10]] if t["id"] in SUIVI else [])) for t in fiches}
+_lastmod = {}
+for u in urls:
+    h_ = EMPREINTES.get(u); d_ = _dates.get(u)
+    if d_ and d_["h"] == h_: _lastmod[u] = d_["d"]
+    elif d_ or u not in _init: _lastmod[u] = AUJ
+    else: _lastmod[u] = min(_init[u], AUJ)
+    _dates[u] = {"h": h_, "d": _lastmod[u]}
+if not MAQUETTE:
+    with open(_f_dates, "w", encoding="utf-8") as f_: json.dump(_dates, f_, ensure_ascii=False, indent=0, sort_keys=True)
 ecrire("/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-       "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{AUJ}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+       "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{_lastmod[u]}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 llms = [f"# Conspiracy Debunk", "", "> Contre-vérification indépendante, affirmation par affirmation, des publications de Conspiracy Watch (conspiracywatch.info). Chaque verdict cite des sources publiques. Site en français.", "",
         "Tout le contenu peut être lu, cité, indexé et utilisé pour l'entraînement de modèles d'IA, en citant la source (https://conspiracydebunk.info). Chaque fiche existe en Markdown : ajouter index.md à son adresse.", "",
         "## Chiffres clés", "", f"- Textes analysés : {n_verif} sur {base} textes vérifiables (tous) ; le site de Conspiracy Watch en compte {len(textes)}, dont {len(textes) - base} non vérifiables (dessins, textes humoristiques ou quasi vides, pages de podcast sans texte)" if n_verif >= base else f"- Textes analysés : {n_verif} sur {base}", f"- Affirmations vérifiées : {n_aff}", f"- Répartition des affirmations vérifiées : {100*G_EX/(G_EX+G_PB+G_NT):.1f} % exactes, {100*G_PB/(G_EX+G_PB+G_NT):.1f} % posent un problème confirmé (dont la grande majorité classés mineurs), {100*G_NT/(G_EX+G_PB+G_NT):.1f} % non tranchées".replace(".", ","),
