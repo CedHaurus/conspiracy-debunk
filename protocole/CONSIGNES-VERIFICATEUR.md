@@ -84,6 +84,7 @@ Certains fichiers contiennent la **version du 25/11/2026**, puis les **écarts**
 7. **Chiffres et dates : une seule valeur.** Le même chiffre ou la même date doit être identique dans `ce_qui_est_vrai`, `note` et toute formulation, recopié depuis la source.
 8. **Gravité.** `grave` seulement si le fait reproché est établi sur source primaire lue. Une gravité ne change que pour un motif factuel, à préciser.
 9. **Seule la page de Conspiracy Watch compte** : si la page ne reproduit qu'un extrait d'un autre site, seul l'extrait est vérifié.
+10. **`extrait` contient les mots exacts de Conspiracy Watch** : recopier mot pour mot, fautes comprises, sans résumer ni reformuler ; marquer les coupes par `[…]` ; prendre assez de texte pour montrer ce qui est reproché. Toute remarque (« légende », « non mentionné dans la fiche », « à propos de… ») va dans `note`. Sur le site, elle s'affiche hors guillemets, sous la mention « Repère ».
 
 
 ## Constats graves et qualifications visant une personne : pas de plafond de recherche

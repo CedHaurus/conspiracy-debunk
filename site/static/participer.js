@@ -3,7 +3,7 @@
 const VERDICTS=[["exact","Exact"],["erreur","Erreur"],["citation tronquée","Citation tronquée (la coupe change le sens)"],["source qui ne dit pas cela","Source qui ne dit pas cela"],["source contraire","Source contraire (dit l'inverse)"],["incomplet","Incomplet (élément essentiel omis)"],["non étayé","Non étayé (aucune source trouvée)"],["périmé","Information non mise à jour"],["lien mort","Lien mort"]];
 let courant=null, vus=[];
 const $=id=>document.getElementById(id);
-async function etat(){const r=await (await fetch('/api/etat')).json();$('n-restants').textContent=r.restants.toLocaleString('fr-FR');$('n-deposes').textContent=r.deposes.toLocaleString('fr-FR');}
+async function etat(){const r=await (await fetch('/api/etat')).json();$('n-restants').textContent=r.restants.toLocaleString('fr-FR');$('n-deposes').textContent=r.deposes.toLocaleString('fr-FR');if($('n-publies'))$('n-publies').textContent=(r.publies||0).toLocaleString('fr-FR');}
 function vider(){$('retour').innerHTML='';$('formulaire').reset();$('compte').textContent='0 caractère';$('deposer').hidden=false;}
 $('verification').addEventListener('input',e=>{const n=e.target.value.length;$('compte').textContent=n.toLocaleString('fr-FR')+' caractère'+(n>1?'s':'')+' (30 000 au plus)';});
 async function tirer(){

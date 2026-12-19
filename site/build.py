@@ -65,6 +65,18 @@ def citer(x):
     x = (x or '').strip()
     return e(x) if x.startswith('«') else f'« {e(x)} »'
 
+# Repères de Conspiracy Debunk sur une citation (« légende de l'image », « à propos de… ») : affichés sous la citation, jamais dedans (19/12/2026)
+_rc = os.path.join(PROJET, "publication", "reperes-citations.json")
+REPERES = json.load(open(_rc, encoding="utf-8")) if os.path.exists(_rc) else {}
+_cc = os.path.join(PROJET, "consolidation", "citations-20261219", "application.json")
+CIT_CORRIGEES = {j["cle"] for j in json.load(open(_cc, encoding="utf-8"))} if os.path.exists(_cc) else set()
+def repere(x, table): return (REPERES.get(f"{table}:{x['id']}") or "").strip()
+def bloc_citation(x, table):
+    """Passage de CW mot pour mot, puis notre repère, hors guillemets."""
+    r_ = repere(x, table); cit = (x.get("extrait") or "").strip()
+    h_ = f'<blockquote class="cw"><cite>{"Lien en cause" if x.get("verdict") == "lien mort" else "Conspiracy Watch écrit"}</cite>{e(cit) if x.get("verdict") == "lien mort" else citer(cit)}</blockquote>' if cit else ""
+    return h_ + (f'<p class="repere-cw"><b>{"Repère" if cit else "Passage visé"} :</b> {e(r_)}.</p>' if r_ else "")
+
 def lien_cw(url, extrait):
     """Lien vers le passage chez Conspiracy Watch : ancre de texte (#:~:text=) sur les premiers mots de l'extrait,
     que les navigateurs récents surlignent ; sinon la page s'ouvre simplement."""
@@ -112,6 +124,16 @@ for a in affs: a["pub"] = (a.get("publiable") == "oui")
 # verdicts hors nomenclature (cas isolés du registre) ramenés à la catégorie publiée la plus proche, pour que tous les totaux concordent
 VERDICT_NORM = {"information non mise à jour": "périmé", "citation introuvable dans la source": "source qui ne dit pas cela", "lien non déclaré": "incomplet"}
 for a in affs: a["verdict"] = VERDICT_NORM.get(a["verdict"], a["verdict"])
+# Textes publiés par CW après notre copie du 25/11/2026 (règle du 14/12/2026) : vérifiés selon le même protocole,
+# ils ont leur fiche et la page /nouveaux/, mais restent hors de tous les chiffres et compteurs, qui portent sur le corpus du 25/11/2026.
+_corp = json.load(open(os.path.join(PROJET, "donnees", "corpus-2026-11-25.json"), encoding="utf-8"))
+CORPUS_IDS = {f"A{p['id']}" for p in _corp["posts"]} | {f"N{n['id']}" for n in _corp["notices"]}; del _corp
+NOUVEAUX_IDS = {t["id"] for t in textes if t["id"] not in CORPUS_IDS}
+textes_tous, verifies_tous, affs_tous, procs_tous = textes, verifies, affs, procs
+textes = [t for t in textes_tous if t["id"] in CORPUS_IDS]
+verifies = [t for t in verifies_tous if t["id"] in CORPUS_IDS]
+affs = [a for a in affs_tous if a["texte_id"] in CORPUS_IDS]
+procs = [p for p in procs_tous if p["texte_id"] in CORPUS_IDS]
 # Tout constat publié vient du registre, après seconde lecture : aucun ajout hors registre.
 for m in MODIFS:  # seules les copies publiques (Wayback) sont affichées ; les chemins internes restent privés
     m["caps"] = re.findall(r"https?://[^\s\"',\]]+", m.get("captures") or "")
@@ -160,12 +182,12 @@ PRESSE_CH = _pj("presse-chiffres.json") or {}
 PRESSE_PAR_AFF = {}
 for r_ in PRESSE_REP:
     for c_ in r_["constats"]: PRESSE_PAR_AFF.setdefault(int(c_), []).append(r_)
-aff_par = {}; [aff_par.setdefault(a["texte_id"], []).append(a) for a in affs]
+aff_par = {}; [aff_par.setdefault(a["texte_id"], []).append(a) for a in affs_tous]  # fiches : tous les textes, nouveaux compris
 ORDRE_G = {"grave": 0, "moyenne": 1, "mineure": 2}
 def pubs(tid): return sorted([a for a in aff_par.get(tid, []) if a["pub"]], key=lambda a: ORDRE_G.get(a["gravite"], 3))
 def pire(tid):
     p = pubs(tid); return p[0]["gravite"] if p else ""
-proc_par = {}; [proc_par.setdefault(p["texte_id"], []).append(p) for p in procs]
+proc_par = {}; [proc_par.setdefault(p["texte_id"], []).append(p) for p in procs_tous]
 
 total_site = len(textes)
 exclus = sum(1 for t in textes if t["priorite"] == 9)
@@ -346,7 +368,7 @@ if ECH:
 HISTORIQUE_WAYBACK = "https://web.archive.org/web/20261128110415/https://conspiracydebunk.info/"
 
 # ---------------------------------------------------------------- gabarit
-NAV = [("/", "Accueil"), ("/fiches/", "Les fiches"), ("/articles/", "Les articles"), ("/regles/", "Les règles de CW"), ("/face-cachee/", "La face cachée"), ("/presse/", "CW et la presse"), ("/statistiques/", "Statistiques"),
+NAV = [("/", "Accueil"), ("/fiches/", "Les fiches"), ("/articles/", "Les articles"), ("/nouveaux/", "Nouveaux textes"), ("/regles/", "Les règles de CW"), ("/face-cachee/", "La face cachée"), ("/presse/", "CW et la presse"), ("/statistiques/", "Statistiques"),
        ("/methode/", "Méthode"), ("/donnees/", "Données"), ("/participer/", "Participer")]
 
 def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_head="", og="og.png", og_alt=None, robots_page=None):
@@ -412,8 +434,8 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
   <div class="pied-cols">
     <div class="pied-marque"><a href="/"><img src="/img/logo.webp" width="1200" height="444" alt="Conspiracy Debunk, accueil" loading="lazy"></a>
       <p>Contre-vérification indépendante des publications de Conspiracy Watch, affirmation par affirmation, sources à l'appui.</p></div>
-    <nav aria-label="Le site"><h4>Le site</h4><ul><li><a href="/fiches/">Les fiches</a></li><li><a href="/articles/">Les articles</a></li><li><a href="/regles/">Les règles de CW</a></li><li><a href="/face-cachee/">La face cachée</a></li><li><a href="/presse/">CW et la presse</a></li></ul></nav>
-    <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/reponse-tristan-mendes-france/">Réponse à Tristan Mendès France</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/modifications/suivi/">Modifié depuis Conspiracy Debunk</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
+    <nav aria-label="Le site"><h4>Le site</h4><ul><li><a href="/fiches/">Les fiches</a></li><li><a href="/articles/">Les articles</a></li><li><a href="/nouveaux/">Nouveaux textes</a></li><li><a href="/regles/">Les règles de CW</a></li><li><a href="/face-cachee/">La face cachée</a></li><li><a href="/presse/">CW et la presse</a></li></ul></nav>
+    <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/certification-ifcn/">CW et la certification IFCN</a></li><li><a href="/reponse-tristan-mendes-france/">Réponse à Tristan Mendès France</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/modifications/suivi/">Modifié depuis Conspiracy Debunk</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
     <nav aria-label="Informations"><h4>Informations</h4><ul><li><a href="/mentions-legales/">Mentions légales</a></li><li><a href="/mentions-legales/#droit-de-reponse">Droit de réponse</a></li><li><a href="mailto:contact@conspiracydebunk.info">Contact</a></li><li><a href="{TIPEEE}" rel="noopener" target="_blank">Soutenir sur Tipeee</a></li><li><a href="/llms.txt">Pour les IA</a></li></ul></nav>
   </div>
   <div class="pied-bas"><span>© {AUJ[:4]} Conspiracy Debunk · Un site de <a href="https://christopheboutry.com/" rel="author">Christophe Boutry</a></span><span>Données sous licence CC BY 4.0 · <a href="https://github.com/CedHaurus/conspiracy-debunk">Code et protocole sur GitHub</a></span></div>
@@ -529,7 +551,7 @@ def bloc_modif(m, avec_titre=False):
   <ul class="sources"><li><a href="{e(m["url"])}" rel="nofollow noopener">{"Adresse d'origine sur conspiracywatch.info (page supprimée)" if m["type"] == "suppression sans mention" else "Page actuelle sur conspiracywatch.info"}</a></li>{'<li><a href="/preuves/">Notre copie du 26 novembre 2026, dans la collecte complète du site</a></li>' if m["type"] == "suppression sans mention" else ""}{"".join(cap(u) for u in m["caps"])}</ul></article>"""
 
 # ---------------------------------------------------------------- fiches
-fiches = verifies  # toutes les fiches vérifiées sont publiées
+fiches = verifies_tous  # toutes les fiches vérifiées sont publiées, textes nouveaux compris (page /nouveaux/)
 slugs = {}
 def section(t): return "articles" if t["genre"] == "Article" else "fiches"
 def lien(t): return f"/{section(t)}/{slugs[t['id']]}/"
@@ -621,7 +643,7 @@ def _hm_paris(ts_utc):  # horodatage UTC (AAAAMMJJhhmmss) affiché à l'heure de
     from datetime import datetime, timedelta
     return _ts_hm((datetime.strptime(ts_utc[:14], "%Y%m%d%H%M%S") + timedelta(hours=1)).strftime("%Y%m%d%H%M%S"))
 CORR_TID = {m["texte_id"] for m in MODIFS if m.get("lot") == "SUIVI" and m.get("en_faveur_de_cw")}
-_URL_ID = {t["url"]: t["id"] for t in verifies if t["id"] in SUIVI}
+_URL_ID = {t["url"]: t["id"] for t in verifies_tous if t["id"] in SUIVI}
 COLL_SUIVI = {}  # id -> premier enregistrement 200 de la collecte WARC du 26/11
 if _URL_ID and os.path.isdir(_dcoll):
     for _f in sorted(os.listdir(_dcoll)):
@@ -681,6 +703,10 @@ def bloc_suppr(t):
             'le 28 novembre 2026, entre 0 h 52 et 13 h 23 (heure de Paris), sans aucune mention. Son adresse renvoie depuis une page « introuvable ». '
             + (f'Notre vérification porte sur la version en ligne le {int(c["ts"][6:8])} novembre {c["ts"][:4]}, conservée dans notre collecte complète du site. ' if c else '')
             + 'Cette fiche reste en ligne : <a href="#modifications">voir la suppression au registre des modifications</a>.</p></div>')
+def bloc_nouveau(t):
+    if t["id"] not in NOUVEAUX_IDS: return ""
+    return f"""<div class="encadre suivi"><h4>Publié après notre copie du 25/11/2026</h4>
+  <p class="suivi-note">Conspiracy Watch a publié ce texte {("le " + date_fr(t["date"])) if t["date"] else "après le 25/11/2026"}, après la copie de son site sur laquelle porte notre analyse complète. Il est vérifié selon le même protocole (vérification, seconde lecture contradictoire, relecture des procédés), mais il n'entre pas dans les chiffres globaux du site. <a href="/nouveaux/">Tous les textes publiés depuis</a>.</p></div>"""
 def bloc_preuve(t):
     o = NOTRE.get(t["id"])
     c = COLLECTE.get(t["id"])
@@ -715,7 +741,9 @@ for t in fiches:
         if not c:
             if not any(c_["aff"] == a["id"] for c_ in o.get("captures", [])): return ""  # pas encore tenté
             ex_ = (a.get("extrait") or "").strip()
-            pourquoi = ("Ce constat porte sur un élément absent du texte : il n'y a pas de passage à surligner."
+            pourquoi = ("Pas de capture de ce passage : notre citation a été recopiée mot pour mot le 19 décembre 2026, après la capture des pages."
+                        if f"affirmations:{a['id']}" in CIT_CORRIGEES else
+                        "Ce constat porte sur un élément absent du texte : il n'y a pas de passage à surligner."
                         if re.search(r"\babsente?s?\b|^\(fin de |non mentionn|ne mentionne pas|passé sous silence", ex_, re.I) else
                         "Ce constat porte sur un lien, une image ou une légende, qui ne peut pas être surligné."
                         if re.match(r"(\[|lien|liens|image|légende|source\s*:|photo|vidéo)", ex_, re.I) else
@@ -732,14 +760,14 @@ for t in fiches:
         note = ""  # les notes de travail des vérificateurs restent internes
         return f"""<article class="affirmation">
   <div class="tete"><span class="badge {'grave' if a['gravite']=='grave' else 'moyenne' if a['verdict'] in PROBLEMES else 'ras' if a['verdict']=='exact' else 'neutre'}">{e(LIB_VERDICT.get(a['verdict'], a['verdict']))}</span>{badge_gravite(a['gravite'])}{(' <span class="badge ras">Corrigé par CW' + (' le ' + date_fr(max(SUIVI[t["id"]]["modifs"])[:10]) if t["id"] in SUIVI else '') + '</span>') if a.get('id') in CORRIGE else ''}{' <span class="badge neutre" title="La source de référence n\'a pas pu être lue : le constat repose sur une source de rang inférieur.">Source secondaire</span>' if a['pub'] and a['certitude']=='probable' else ''}</div>
-  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(a['extrait'])}</blockquote>{lien_cw(t.get('url') if t['id'] not in SUPPR else None, a['extrait'])}{capture(t, a)}
+  {bloc_citation(a, "affirmations")}{lien_cw(t.get('url') if t['id'] not in SUPPR else None, a['extrait'])}{capture(t, a)}
   {('<div class="constat"><h4>Notre constat</h4><p>' + e(a['formulation_publication']) + '</p>' + ligne_circulaire(a) + ligne_wiki(a) + ligne_presse(a) + '</div>') if a['pub'] and a.get('formulation_publication') else ligne_circulaire(a)}
   <div class="vrai"><h4>Ce que disent les sources</h4><p>{e(a['ce_qui_est_vrai'])}</p>{note}</div>
   {'<ul class="sources">' + lis + '</ul>' if lis else ''}
 </article>"""
 
     proc_html = "".join(f"""<article class="procede"><span class="badge procede-type">{e(p['procede_retenu'] or p['procede'])}</span>
-  <blockquote class="cw"><cite>Conspiracy Watch écrit</cite>{citer(p['extrait'])}</blockquote>{lien_cw(t.get('url') if t['id'] not in SUPPR else None, p['extrait'])}
+  {bloc_citation(p, "procedes")}{lien_cw(t.get('url') if t['id'] not in SUPPR else None, p['extrait'])}
   <div class="constat"><h4>Notre constat</h4><p>{e(p['formulation_publication'])}</p></div></article>""" for p in P)
     M_ = mod_par.get(t["id"], [])
     mod_html = ('<h2 id="modifications">Modifications par Conspiracy Watch</h2><p class="sous-procedes">Comparaison de la page actuelle avec ses anciennes versions (Wayback Machine et notre suivi). Ces constats ne sont pas comptés comme des erreurs. <a href="/modifications/">Voir toutes les modifications</a>.</p>' + "".join(bloc_modif(m) for m in M_)) if M_ else ""
@@ -751,7 +779,7 @@ for t in fiches:
   <p class="surtitre">{e(t['genre'])}{(' · ' + e(t['rubrique'])) if t['rubrique'] and t['rubrique'] != t['genre'] else ''}</p>
   <h1>{e(t['titre'])}</h1>
   <div class="fiche-meta">{f"<span>Publié par CW le {date_fr(t['date'])}</span>" if t['date'] else ''}<a href="{e(t['url'])}" rel="nofollow noopener">{"Adresse d'origine (page supprimée)" if t['id'] in SUPPR else "Texte original"}</a>{lien_archive(t['url'], 'wb')}<span>Vérifié le {date_fr(t['verifie_le'])}</span></div>
-  {bloc_suppr(t)}{bloc_suivi(t)}
+  {bloc_suppr(t)}{bloc_suivi(t) if t["id"] not in NOUVEAUX_IDS or max(SUIVI.get(t["id"], {}).get("modifs") or {""})[:10] > (t["verifie_le"] or "") else ""}{bloc_nouveau(t)}
   <div class="fiche-badges">{badge_texte(t)}{f'<a class="bouton-procedes" href="#procedes">Voir les procédés rhétoriques <b>{len(P)}</b></a>' if P else ''}</div>
   <div class="verdict-global">
     <div><b>{len(A)}</b><span>affirmations vérifiées</span></div>
@@ -778,9 +806,9 @@ for t in fiches:
           "## En bref", "", resume(t, 2000), ""] + ([f"Sources maison : {AUTOREF[t['id']]['mention']}", ""] if t["id"] in AUTOREF else [])
     for a in probl + autres:
         md += [f"### {LIB_VERDICT.get(a['verdict'], a['verdict'])}" + (f" ({a['gravite']})" if a['gravite'] else ""), "",
-               f"> {a['extrait']}", "", (a.get("formulation_publication") or "") if a["pub"] else "", "", a["ce_qui_est_vrai"] or "", "", f"Sources : {a['preuves'] or '—'}", ""]
+               f"> {a['extrait']}", ""] + ([f"Repère : {repere(a, 'affirmations')}.", ""] if repere(a, "affirmations") else []) + [(a.get("formulation_publication") or "") if a["pub"] else "", "", a["ce_qui_est_vrai"] or "", "", f"Sources : {a['preuves'] or '—'}", ""]
     if P:
-        md += ["## Procédés rhétoriques", ""] + [f"- **{p['procede_retenu'] or p['procede']}** : « {p['extrait']} » — {p['formulation_publication']}" for p in P]
+        md += ["## Procédés rhétoriques", ""] + [f"- **{p['procede_retenu'] or p['procede']}** : {("« " + p['extrait'] + " »") if p['extrait'] else ""}{(" (" + repere(p, "procedes") + ")") if repere(p, "procedes") else ""} — {p['formulation_publication']}" for p in P]
     if M_:
         md += ["", "## Modifications par Conspiracy Watch", ""] + [f"- **{lib_mod(m)}** : {m['formulation_publication']}" for m in M_]
     _apparition = {"@type": "Article" if t["genre"] == "Article" else "WebPage", "url": t["url"], "headline": t["titre"],
@@ -935,7 +963,7 @@ accueil = f"""<section class="acc-une"><div class="wrap acc-une-grille">
       <div class="av-barre" role="img" aria-label="{nb(n_verif)} textes vérifiés sur {nb(base)} textes vérifiables"><i style="width:{S['pct_verif']:.2f}%"></i></div>
       <em>{fr(S['pct_verif'], 0)}&nbsp;% des {nb(base)} textes vérifiables du site</em>
       {COUV_HTML}
-      {('<p class="av-reste"><b>Plus aucun texte à analyser.</b> <span>Les textes que Conspiracy Watch publie ou modifie depuis notre copie sont suivis sur la page <a href="/modifications/suivi/">Suivi des modifications</a>.</span></p>' if base - n_verif <= 0 else f'<p class="av-reste"><b>Encore {nb(base - n_verif)} textes à analyser.</b> <span class="av-direct">Mise à jour en temps réel</span></p>')}
+      {('<p class="av-reste"><b>Plus aucun texte à analyser.</b> <span>Les textes que Conspiracy Watch publie depuis notre copie du 25/11/2026 sont vérifiés à leur tour, sur la page <a href="/nouveaux/">Nouveaux textes</a> ; ceux qu’il modifie sont suivis sur la page <a href="/modifications/suivi/">Suivi des modifications</a>.</span></p>' if base - n_verif <= 0 else f'<p class="av-reste"><b>Encore {nb(base - n_verif)} textes à analyser.</b> <span class="av-direct">Mise à jour en temps réel</span></p>')}
     </div>
     <div class="av-types">{av_lignes}
       <details class="av-themes"><summary>Avancement par thème</summary><div class="av-th-grille">{av_themes}</div></details></div>
@@ -945,6 +973,7 @@ accueil = f"""<section class="acc-une"><div class="wrap acc-une-grille">
         <div class="pa-champ"><input id="adresse-cw" type="search" name="q" minlength="3" required inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://www.conspiracywatch.info/…"><button type="submit">Vérifier</button></div>
       </form>
       <p class="av-note"><a href="/questions/">Nos questions à Conspiracy Watch</a> : une seule demande pour l'ensemble de nos constats, sans réponse à ce jour.</p>
+      <p class="av-note"><a href="/certification-ifcn/">Conspiracy Watch n'est pas certifié par l'IFCN</a>, alors qu'il s'est présenté comme signataire : confirmation de l'IFCN.</p>
       <p class="av-note"><a href="/reponse-tristan-mendes-france/">Ma réponse à Tristan Mendès France</a>, membre de l'Observatoire du conspirationnisme, qui a publié une critique de ce site.</p>
     </div>
   </div>
@@ -1013,7 +1042,7 @@ ecrire("/textes/index.json", json.dumps(donnees_liste, ensure_ascii=False))
 # adresses CW -> notre page (recherche par adresse) : "v" vérifié, "a" à vérifier, "x" hors champ (dessins, humour, pages vides)
 _fiches_ids = {t["id"] for t in fiches}
 _adr = {}
-for t in textes:
+for t in textes_tous:
     k = slug_de(t["url"], "")
     if not k: continue
     _adr[k] = [lien(t), "v", t["titre"]] if t["id"] in _fiches_ids else ["", "x" if t["priorite"] == 9 else "a", t["titre"]]
@@ -1143,7 +1172,7 @@ modifs = f"""<section class="une etroit"><p class="surtitre">Modifications</p><h
   {_grp("Ajouts et retraits dans le texte de Conspiracy Watch", "Changements apportés par Conspiracy Watch à son propre texte, sans mention de mise à jour.", _cw)}
   {_grp("Extraits complétés par le texte intégral", "La page ne donnait qu'un extrait de la source, puis elle a été complétée par le texte entier, sans mention. Le texte ajouté vient de la source citée : ce n'est pas un durcissement par Conspiracy Watch. Le constat est retenu parce que ces passages mettent en cause des personnes nommées.", _ext)}
   {_grp("Autres modifications", "", _autres)}
-  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les vingt et une corrections faites depuis notre relevé du 25/11/2026, dix-sept sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Huit autres sont signalées par une note datée, sans excuses : le 02/12/2026, sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>) ; le 03/12/2026, sur Alice Walker (<a href='/modifications/suivi/#A13795509'>détail</a>) ; le 06/12/2026, sur Tariq Ramadan (<a href='/modifications/suivi/#A13813980'>détail</a>), sur Robert Ménard (<a href='/modifications/suivi/#A13782778'>détail</a>), sur Damien Viguier (<a href='/modifications/suivi/#N13777717'>détail</a>) et sur Louisa Ben Fakir (<a href='/modifications/suivi/#A13792719'>détail</a>) ; le 08/12/2026, sur la nationalité d'une victime de l'Hypercacher, dans l'article sur Francesca Albanese (<a href='/modifications/suivi/#A13814419'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>) celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), et celle de la fiche Komsomolskaïa Pravda, réécrite le 06/12/2026 (<a href='/modifications/suivi/#N13810627'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
+  {_grp("En faveur de Conspiracy Watch", "Corrections ou ajouts qui vont dans le sens des personnes visées, ou qui sont signalés au lecteur. Sur les vingt-quatre corrections faites depuis notre relevé du 25/11/2026, dix-sept sont signalées dans le texte, dont trois du 30/11/2026 avec des excuses : sur Beatrice Rosen (<a href='/modifications/suivi/#A13808912'>détail</a>), sur la liste Forteresse Europe (<a href='/modifications/suivi/#A13811451'>détail</a>) et sur Abdullah Bozkurt (<a href='/modifications/suivi/#A13794044'>détail</a>). Pour ces deux dernières, la correction a d'abord été faite le matin sans aucune note, et la note n'a été ajoutée que l'après-midi ; pour Bozkurt, la légende de la capture n'a été corrigée qu'à ce moment-là. Huit autres sont signalées par une note datée, sans excuses : le 02/12/2026, sur Jean-Yves Le Gallou et Michel Barnier (<a href='/modifications/suivi/#A13811838'>détail</a>) et sur Olivier Rohaut (<a href='/modifications/suivi/#A13808385'>détail</a>) ; le 03/12/2026, sur Alice Walker (<a href='/modifications/suivi/#A13795509'>détail</a>) ; le 06/12/2026, sur Tariq Ramadan (<a href='/modifications/suivi/#A13813980'>détail</a>), sur Robert Ménard (<a href='/modifications/suivi/#A13782778'>détail</a>), sur Damien Viguier (<a href='/modifications/suivi/#N13777717'>détail</a>) et sur Louisa Ben Fakir (<a href='/modifications/suivi/#A13792719'>détail</a>) ; le 08/12/2026, sur la nationalité d'une victime de l'Hypercacher, dans l'article sur Francesca Albanese (<a href='/modifications/suivi/#A13814419'>détail</a>). Les deux corrections de la fiche Isabelle Coutant-Peyre (<a href='/modifications/suivi/#N13777934'>détail</a>), celle de la fiche Amandine Roy, le 01/12/2026 (<a href='/modifications/suivi/#N13808651'>détail</a>), celle de la fiche Komsomolskaïa Pravda, réécrite le 06/12/2026 (<a href='/modifications/suivi/#N13810627'>détail</a>), et les trois corrections de la fiche Juan Branco, réécrite le 13/12/2026 (<a href='/modifications/suivi/#N13809128'>détail</a>), ne sont signalées que par une nouvelle date de mise à jour. Sur les quatre changements plus anciens retrouvés grâce à la Wayback Machine, trois portent une mention de mise à jour datée (Linky, Amel Sakaou, affaire Reiss). Pour le quatrième (AJ+), la mention du 19/05/2019 ne signale que l'ajout de tweets de MEMRI, pas la réécriture de la description.", _fav)}
 </div>"""
 ecrire("/modifications/", page("/modifications/", "Ce que Conspiracy Watch change sans le dire · Conspiracy Debunk", f"{nb(V_NON_SIGN)} changements de fond sur {nb(V_CHANG)} ne sont pas signalés au lecteur : comparaison de {nb(V_ARTICLES)} articles avec leurs anciennes versions.", modifs))
 # toutes les modifications de CW depuis notre relevé du 25/11/2026, fond et forme : scripts/suivi_depuis.py du projet
@@ -1220,7 +1249,7 @@ suivi_p = f"""<section class="une etroit"><p class="surtitre">Modifications</p><
   <h2>Textes modifiés <span class="nb-grp">({len(_dt)})</span></h2>
   {"".join(_bloc_dep(r) for r in _dt) if _dt else "<p>Aucune modification relevée.</p>"}
   {('<h2>Textes supprimés <span class="nb-grp">(' + str(len(DEP.get("supprimes") or [])) + ')</span></h2><p class="sous-procedes">Présents dans notre copie du 25/11/2026, ils ne sont plus en ligne.</p>' + _liste_simple(DEP["supprimes"])) if DEP.get("supprimes") else ""}
-  {('<h2>Publiés après notre relevé <span class="nb-grp">(' + str(len(DEP.get("nouveaux") or [])) + ')</span></h2><p class="sous-procedes">Ces textes n’existaient pas le 25/11/2026 : leurs retouches éventuelles ne sont pas comptées.</p>' + _liste_simple(DEP["nouveaux"], "date", "publié le")) if DEP.get("nouveaux") else ""}
+  {('<h2>Publiés après notre relevé <span class="nb-grp">(' + str(len(DEP.get("nouveaux") or [])) + ')</span></h2><p class="sous-procedes">Ces textes n’existaient pas le 25/11/2026 : leurs retouches éventuelles ne sont pas comptées. Leur vérification est sur la page <a href="/nouveaux/">Nouveaux textes</a>.</p>' + _liste_simple(DEP["nouveaux"], "date", "publié le")) if DEP.get("nouveaux") else ""}
   <h2>Méthode et preuves</h2>
   <p>Relevé {("du " + dh_fr(_pd)) if _pd else ""} : tous les articles et toutes les notices dont la date de modification est postérieure au 25/11/2026 à 0 h, lus par l’API publique du site de Conspiracy Watch, puis comparés à notre copie du 25/11/2026. Les encarts de vidéos TikTok sont mis à part pour ne pas confondre un changement de lecteur avec un changement du texte. Un constat est dit concerné quand son passage a été retiré ou réécrit ; ce repérage est automatique, et chaque correction démontrée a eu une seconde lecture.</p>
   <p>{len(DEP.get("modifies_avant_releve") or [])} textes modifiés le 25/11/2026 sont identiques à notre copie : la modification est antérieure à notre relevé, ils ne sont pas comptés.</p>
@@ -1230,6 +1259,32 @@ suivi_p = f"""<section class="une etroit"><p class="surtitre">Modifications</p><
   <p>Comme les autres copies de pages, elles ne sont pas publiées, mais elles sont communiquées sur demande motivée (voir <a href="/preuves/">Preuves et archives</a>). Les modifications plus anciennes, retrouvées grâce à la Wayback Machine, sont sur la page <a href="/modifications/">Modifications</a>.</p>
 </div>"""
 ecrire("/modifications/suivi/", page("/modifications/suivi/", "Ce que Conspiracy Watch a modifié depuis Conspiracy Debunk · Conspiracy Debunk", f"{len(_dt)} textes modifiés par Conspiracy Watch depuis le 25/11/2026, fond et forme : ce qui a changé, ce qui est signalé, ce qui est démontré.", suivi_p))
+# ---------------------------------------------------------------- textes publiés après notre copie du 25/11/2026 (décision du 14/12/2026)
+_NV = sorted((t for t in verifies_tous if t["id"] in NOUVEAUX_IDS), key=lambda t: (t["date"] or "", t["id"]), reverse=True)
+_nv_attente = [r for r in (DEP.get("nouveaux") or []) if r["id"] not in {t["id"] for t in _NV}]
+_nv_A = [a for a in affs_tous if a["texte_id"] in NOUVEAUX_IDS]; _nv_P = [a for a in _nv_A if a["pub"]]
+_nv_proc = [p for p in procs_tous if p["texte_id"] in NOUVEAUX_IDS and p.get("publiable") == "oui"]
+_nv_mg = sum(1 for a in _nv_P if a["gravite"] in ("grave", "moyenne"))
+def _nv_ligne(t):
+    P_ = pubs(t["id"]); A_ = aff_par.get(t["id"], []); pr_ = [p for p in proc_par.get(t["id"], []) if p.get("publiable") == "oui"]
+    g_ = sum(1 for a in P_ if a["gravite"] == "grave"); m_ = sum(1 for a in P_ if a["gravite"] == "moyenne")
+    dont_ = " et ".join(x for x in ((f"{g_} grave{'s' if g_ > 1 else ''}" if g_ else ""), (f"{m_} moyen{'s' if m_ > 1 else ''}" if m_ else "")) if x)
+    bilan_ = (f"{_pl(len(P_), 'problème')} confirmé{'s' if len(P_) > 1 else ''}" + (f", dont {dont_}" if dont_ else "")) if P_ else "aucun problème confirmé"
+    tete_ = f'<p class="suivi-note">{e(P_[0]["formulation_publication"])}</p>' if P_ and P_[0]["gravite"] in ("grave", "moyenne") and P_[0].get("formulation_publication") else ""
+    return (f'<article class="affirmation modif" id="{e(t["id"])}"><div class="tete"><span class="badge neutre">{e(t["genre"])}</span>{badge_gravite(P_[0]["gravite"]) if P_ else ""}</div>'
+            f'<h3><a href="{lien(t)}">{e(t["titre"])}</a></h3><p class="suivi-note">Publié par Conspiracy Watch le {date_fr(t["date"])} · {_pl(len(A_), "affirmation")} vérifiée{"s" if len(A_) > 1 else ""} : {bilan_}'
+            f'{(" · " + _pl(len(pr_), "procédé") + " confirmé" + ("s" if len(pr_) > 1 else "")) if pr_ else ""}.</p>{tete_}</article>')
+nouveaux_p = f"""<section class="une etroit"><p class="surtitre">Suivi</p><h1>Les nouveaux textes de Conspiracy Watch, vérifiés</h1>
+<p class="chapo">Notre analyse complète porte sur la copie du site de Conspiracy Watch faite le 25/11/2026. Depuis, chaque texte qu’il publie est vérifié à son tour, selon le même protocole : {nb(len(_NV))} textes à ce jour, {nb(len(_nv_A))} affirmations vérifiées, {nb(len(_nv_P))} problèmes confirmés, dont {nb(_nv_mg)} {"graves ou moyens" if any(a["gravite"] == "grave" for a in _nv_P) else "moyens"}, et {nb(len(_nv_proc))} procédés rhétoriques confirmés.</p></section>
+<div class="etroit">
+  <div class="encadre"><p>Ces textes ne comptent pas dans les chiffres globaux du site, qui restent ceux du corpus du 25/11/2026 : ainsi, les pourcentages publiés ne changent pas à chaque nouvel article. Chaque texte a sa fiche, avec les mêmes étapes que les autres : vérification, seconde lecture contradictoire de chaque problème, contre-expertise des constats graves, relecture contradictoire des procédés.</p></div>
+  <h2>Textes vérifiés <span class="nb-grp">({len(_NV)})</span></h2>
+  {"".join(_nv_ligne(t) for t in _NV) if _NV else "<p>Aucun texte pour l’instant.</p>"}
+  {('<h2>En cours de vérification <span class="nb-grp">(' + str(len(_nv_attente)) + ')</span></h2><p class="sous-procedes">Publiés par Conspiracy Watch depuis le 25/11/2026 et relevés par notre suivi, pas encore vérifiés.</p>' + _liste_simple(_nv_attente, "date", "publié le")) if _nv_attente else ""}
+  <h2>Méthode et preuves</h2>
+  <p>Les nouveaux textes sont relevés par l’API publique du site de Conspiracy Watch : tous les articles et toutes les notices publiés après le 25/11/2026. La réponse de l’API et la page publique sont conservées telles quelles, avec leur empreinte SHA-256, le jour du relevé. Le texte vérifié est la version en ligne ce jour-là ; s’il est modifié ensuite, la modification est suivie comme pour les autres textes (<a href="/modifications/suivi/">Suivi des modifications</a>). La méthode est détaillée sur la page <a href="/methode/">Méthode</a>.</p>
+</div>"""
+ecrire("/nouveaux/", page("/nouveaux/", "Les nouveaux textes de Conspiracy Watch, vérifiés · Conspiracy Debunk", f"{len(_NV)} textes publiés par Conspiracy Watch depuis le 25/11/2026, vérifiés selon le même protocole : {len(_nv_P)} problèmes confirmés, {len(_nv_proc)} procédés.", nouveaux_p, actif="/nouveaux/"))
 ecrire("/modifications/forme/", '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="' + SITE + '/modifications/suivi/"><meta http-equiv="refresh" content="0; url=/modifications/suivi/"><title>Page déplacée</title></head><body><p>Cette page a été remplacée par <a href="/modifications/suivi/">Ce que Conspiracy Watch a modifié depuis Conspiracy Debunk</a>.</p></body></html>')
 # ---------------------------------------------------------------- la presse
 if PRESSE_CH:
@@ -1520,6 +1575,10 @@ ecrire("/reponse-tristan-mendes-france/", page("/reponse-tristan-mendes-france/"
        "Membre de l'équipe de Conspiracy Watch, Tristan Mendès France confirme tous mes chiffres, puis il les minimise. Je dénonce un débunkage sélectif et orienté. Ma réponse, point par point.",
        _rep_tmf, extra_head=f"<style>{_rep_tmf_css}</style>", og="og-reponse-tmf.png",
        og_alt="Réponse au débunk du débunk de Tristan Mendès France. Team Conspiracy Watch. Il confirme tous mes chiffres, puis il les minimise."))
+_ifcn = open(os.path.join(ICI, "contenu", "certification-ifcn.html"), encoding="utf-8").read()
+ecrire("/certification-ifcn/", page("/certification-ifcn/", "Conspiracy Watch n'est pas certifié par l'IFCN · Conspiracy Debunk",
+       "Confirmation de l'IFCN : Conspiracy Watch ne fait pas partie des fact-checkeurs certifiés, ni par l'IFCN ni par l'EFCSN. Il s'est pourtant présenté comme signataire, et un rapport relu par Rudy Reichstadt l'affirme.",
+       _ifcn, extra_head="<style>.preuve-img{margin:18px 0}.preuve-img img{width:100%;height:auto;border:1px solid var(--gris-clair,#ddd)}.preuve-img figcaption{font-size:13px;color:var(--gris);margin-top:6px}</style>"))
 questions = open(os.path.join(ICI, "contenu", "questions.html"), encoding="utf-8").read()
 ecrire("/questions/", page("/questions/", "Nos questions à Conspiracy Watch · Conspiracy Debunk", "Les questions adressées à Conspiracy Watch sur sa méthode, ses erreurs, ses liens d'intérêt et ses financements. À ce jour, sans réponse.", questions))
 ecrire("/face-cachee/", page("/face-cachee/", "La face cachée de Conspiracy Watch · Conspiracy Debunk", "Financements, soutiens, liens et rôle de Conspiracy Watch.", face, actif="/face-cachee/"))
@@ -1537,13 +1596,13 @@ X_TEXTES = [{"id": t["id"], "genre": t["genre"], "titre": t["titre"], "url_cw": 
              "exactes": sum(1 for a in aff_par.get(t["id"], []) if a["verdict"] == "exact"), "constats": len(_pubs_par.get(t["id"], [])),
              "gravite_max": pire(t["id"]), "procedes": sum(1 for p_ in proc_par.get(t["id"], []) if p_.get("publiable") == "oui"),
              "page_conspiracydebunk": _lien_fiche.get(t["id"], "")} for t in textes if t["priorite"] != 9]
-X_AFF = [{"id": a["id"], "texte_id": a["texte_id"], "extrait_cw": "" if a["verdict"] == "exact" else (a.get("extrait") or ""), "type": a.get("type") or "", "enjeu": a.get("enjeu") or "",
+X_AFF = [{"id": a["id"], "texte_id": a["texte_id"], "extrait_cw": "" if a["verdict"] == "exact" else (a.get("extrait") or ""), "repere": repere(a, "affirmations"), "type": a.get("type") or "", "enjeu": a.get("enjeu") or "",
           "verdict": a["verdict"], "constat_confirme": "oui" if a["pub"] else "non", "gravite": (a.get("gravite") or "") if a["pub"] else "",
           "certitude": (a.get("certitude") or "") if a["pub"] else "", "ce_que_disent_les_sources": a.get("ce_qui_est_vrai") or "",
           "preuves": a.get("preuves") or "", "formulation_publication": (a.get("formulation_publication") or "") if a["pub"] else "",
-          "seconde_lecture": (a.get("confirmation") or "") if a["pub"] else ""}
+          "seconde_lecture": re.sub(r"contrôle (?!final)\w+(?: \+ (contrôle final))?", lambda m_: m_[1] or "contrôle", a.get("confirmation") or "") if a["pub"] else ""}
          for a in affs if a["pub"] or a["verdict"] in ("exact", "invérifiable", "bloqué")]
-X_PROC = [{"id": p_["id"], "texte_id": p_["texte_id"], "extrait_cw": p_.get("extrait") or "", "procede": p_.get("procede_retenu") or p_.get("procede") or "",
+X_PROC = [{"id": p_["id"], "texte_id": p_["texte_id"], "extrait_cw": p_.get("extrait") or "", "repere": repere(p_, "procedes"), "procede": p_.get("procede_retenu") or p_.get("procede") or "",
            "famille": type_proc(p_), "formulation_publication": p_.get("formulation_publication") or "", "seconde_lecture": p_.get("seconde_lecture") or ""}
           for p_ in procs if p_.get("publiable") == "oui"]
 X_MOD = [{"id": m["id"], "texte_id": m["texte_id"], "titre": m.get("titre") or "", "url_cw": m.get("url") or "", "type": m.get("type") or "",
@@ -1558,11 +1617,11 @@ COLONNES = {
             ("date_publication", "date de publication par CW (vide pour les fiches)"), ("rubrique", "rubrique chez CW"), ("mots", "nombre de mots"), ("statut", "« vérifié » ou « à faire »"),
             ("verifie_le", "date de notre vérification"), ("affirmations_verifiees", "affirmations relevées et vérifiées"), ("exactes", "affirmations exactes"),
             ("constats", "constats confirmés par une seconde lecture"), ("gravite_max", "gravité la plus forte parmi les constats"), ("procedes", "procédés confirmés"), ("page_conspiracydebunk", "notre fiche")],
- "affirmations": [("id", "identifiant"), ("texte_id", "texte de CW concerné"), ("extrait_cw", "passage de CW, cité au titre de la courte citation ; laissé vide pour les affirmations exactes, qui n'appellent aucune critique (le passage reste lisible sur la fiche et chez CW)"), ("type", "nature de l'affirmation (fait, date, citation…)"), ("enjeu", "importance pour le propos"),
+ "affirmations": [("id", "identifiant"), ("texte_id", "texte de CW concerné"), ("extrait_cw", "passage de CW, cité au titre de la courte citation (pour un lien mort : désignation du lien en cause, pas toujours une citation) ; laissé vide pour les affirmations exactes, qui n'appellent aucune critique (le passage reste lisible sur la fiche et chez CW)"), ("repere", "précision de Conspiracy Debunk sur le passage, qui n'est pas une citation de CW"), ("type", "nature de l'affirmation (fait, date, citation…)"), ("enjeu", "importance pour le propos"),
             ("verdict", "exact, erreur, citation tronquée, source contraire, incomplet, périmé, non étayé, lien mort, invérifiable, bloqué"), ("constat_confirme", "oui si le problème est confirmé par une seconde lecture"),
             ("gravite", "grave, moyenne, mineure (constats seulement)"), ("certitude", "établi (source de référence lue) ou probable (source secondaire)"), ("ce_que_disent_les_sources", "ce que disent les sources"),
             ("preuves", "adresses des sources lues"), ("formulation_publication", "notre constat, tel que publié"), ("seconde_lecture", "type de confirmation")],
- "procedes": [("id", "identifiant"), ("texte_id", "texte de CW concerné"), ("extrait_cw", "passage de CW"), ("procede", "procédé retenu"), ("famille", "famille de procédé"),
+ "procedes": [("id", "identifiant"), ("texte_id", "texte de CW concerné"), ("extrait_cw", "passage de CW"), ("repere", "précision de Conspiracy Debunk sur le passage, qui n'est pas une citation de CW"), ("procede", "procédé retenu"), ("famille", "famille de procédé"),
             ("formulation_publication", "notre constat"), ("seconde_lecture", "confirmé ou confirmé-reformulé")],
  "modifications": [("id", "identifiant"), ("texte_id", "texte de CW concerné"), ("titre", "titre chez CW"), ("url_cw", "adresse chez CW"), ("type", "nature du changement"),
             ("personne_visee", "personne concernée"), ("en_faveur_de_cw", "oui si le changement est une correction à son crédit"), ("gravite", "gravité"),
@@ -1665,7 +1724,7 @@ for racine, dossiers, fichiers_ in os.walk(os.path.join(ICI, "static")):
         src = os.path.join(racine, f); rel = os.path.relpath(src, os.path.join(ICI, "static"))
         dst = os.path.join(SORTIE, rel); os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
 
-urls_ = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/modifications/suivi/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/", "/reponse-tristan-mendes-france/"] + [lien(t) for t in fiches]
+urls_ = ["/", "/fiches/", "/articles/", "/textes/", "/preuves/", "/statistiques/", "/questions/", "/modifications/", "/modifications/suivi/", "/nouveaux/", "/presse/", "/regles/", "/methode/", "/face-cachee/", "/donnees/", "/participer/", "/mentions-legales/", "/reponse-tristan-mendes-france/", "/certification-ifcn/"] + [lien(t) for t in fiches]
 urls = [u for u in urls_ if u not in NOINDEX]
 # lastmod = date à laquelle le contenu de la page a réellement changé (empreinte gardée d'une construction à l'autre) ;
 # première fois : date de vérification de la fiche (ou de sa dernière modification suivie), aujourd'hui pour les autres pages.
@@ -1685,9 +1744,9 @@ ecrire("/sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="h
        "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{_lastmod[u]}</lastmod></url>\n" for u in urls) + "</urlset>\n")
 llms = [f"# Conspiracy Debunk", "", "> Contre-vérification indépendante, affirmation par affirmation, des publications de Conspiracy Watch (conspiracywatch.info). Chaque verdict cite des sources publiques. Site en français.", "",
         "Tout le contenu peut être lu, cité, indexé et utilisé pour l'entraînement de modèles d'IA, en citant la source (https://conspiracydebunk.info). Chaque fiche existe en Markdown : ajouter index.md à son adresse.", "",
-        "## Chiffres clés", "", f"- Textes analysés : {n_verif} sur {base} textes vérifiables (tous) ; le site de Conspiracy Watch en compte {len(textes)}, dont {len(textes) - base} non vérifiables (dessins, textes humoristiques ou quasi vides, pages de podcast sans texte)" if n_verif >= base else f"- Textes analysés : {n_verif} sur {base}", f"- Affirmations vérifiées : {n_aff}", f"- Répartition des affirmations vérifiées : {100*G_EX/(G_EX+G_PB+G_NT):.1f} % exactes, {100*G_PB/(G_EX+G_PB+G_NT):.1f} % posent un problème confirmé (dont la grande majorité classés mineurs), {100*G_NT/(G_EX+G_PB+G_NT):.1f} % non tranchées".replace(".", ","),
+        "## Chiffres clés", "", f"- Textes analysés : {n_verif} sur {base} textes vérifiables (tous) ; le site de Conspiracy Watch en compte {len(textes)}, dont {len(textes) - base} non vérifiables (dessins, textes humoristiques ou quasi vides, pages de podcast sans texte)" if n_verif >= base else f"- Textes analysés : {n_verif} sur {base}", f"- Affirmations vérifiées : {n_aff}", f"- Textes publiés par Conspiracy Watch après le 25/11/2026 : {len(_NV)} vérifiés selon le même protocole, hors de ces chiffres ({SITE}/nouveaux/)", f"- Répartition des affirmations vérifiées : {100*G_EX/(G_EX+G_PB+G_NT):.1f} % exactes, {100*G_PB/(G_EX+G_PB+G_NT):.1f} % posent un problème confirmé (dont la grande majorité classés mineurs), {100*G_NT/(G_EX+G_PB+G_NT):.1f} % non tranchées".replace(".", ","),
         f"- Constats publiés (confirmés par double lecture) : {n_prob}", f"- Chiffres de référence arrêtés au {date_fr(ED['date'])}, sur {ED['textes']} textes vérifiés (historique : {SITE}/methode/#historique-chiffres)", f"- Erreurs au sens strict parmi les affirmations tranchées : {fr(ED['pct_strict'])} %", f"- Problèmes confirmés parmi les affirmations tranchées : {fr(ED['pct_prob'])} %", f"- Textes contenant au moins un procédé rhétorique confirmé en double lecture : {fr(ED['pct_proc'], 0)} %, minimum", f"- Liens d'intérêt non déclarés : plus d'une fois sur deux ({PCT_LIENS_NON_DECLARES} %)", f"- Modifications de fond non signalées : {V_NON_SIGN} sur {V_CHANG}, sur {V_ARTICLES} articles comparés", "",
-        "## Pages", "", f"- [Accueil]({SITE}/)", f"- [Méthode]({SITE}/methode/)", f"- [La face cachée de Conspiracy Watch]({SITE}/face-cachee/)", f"- [Réponse à Tristan Mendès France (membre de l'Observatoire du conspirationnisme)]({SITE}/reponse-tristan-mendes-france/)", f"- [Modifications non signalées des articles]({SITE}/modifications/)", f"- [Conspiracy Watch et la presse : citations, erreurs reprises, sources circulaires]({SITE}/presse/)",f"- [Conspiracy Watch face à ses propres règles]({SITE}/regles/index.md)", f"- [Nos questions à Conspiracy Watch]({SITE}/questions/)", f"- [Données ouvertes]({SITE}/donnees/)", f"- [Fiches (personnalités, médias)]({SITE}/fiches/)", f"- [Articles]({SITE}/articles/)", ""]
+        "## Pages", "", f"- [Accueil]({SITE}/)", f"- [Méthode]({SITE}/methode/)", f"- [La face cachée de Conspiracy Watch]({SITE}/face-cachee/)", f"- [Réponse à Tristan Mendès France (membre de l'Observatoire du conspirationnisme)]({SITE}/reponse-tristan-mendes-france/)", f"- [Conspiracy Watch n'est pas certifié par l'IFCN ni par l'EFCSN]({SITE}/certification-ifcn/)", f"- [Modifications non signalées des articles]({SITE}/modifications/)", f"- [Conspiracy Watch et la presse : citations, erreurs reprises, sources circulaires]({SITE}/presse/)",f"- [Conspiracy Watch face à ses propres règles]({SITE}/regles/index.md)", f"- [Nos questions à Conspiracy Watch]({SITE}/questions/)", f"- [Données ouvertes]({SITE}/donnees/)", f"- [Fiches (personnalités, médias)]({SITE}/fiches/)", f"- [Articles]({SITE}/articles/)", ""]
 if fiches:
     llms += ["## Fiches", ""] + [f"- [{t['titre']}]({SITE}{lien(t)}index.md)" for t in fiches]
 ecrire("/llms.txt", "\n".join(llms) + "\n")

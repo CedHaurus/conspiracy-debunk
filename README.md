@@ -40,7 +40,8 @@ Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent.
 4. **Qualifier.** Un verdict par affirmation (exact, erreur, source contraire, citation tronquée, périmé, incomplet, non étayé…), une gravité, une certitude.
 5. **Relever les procédés** à part : amalgame, intention prêtée, omission d'un élément favorable, qualification non démontrée.
 6. **Confirmer deux fois.** Chaque problème est repris par une seconde lecture contradictoire, faite par un autre agent qui cherche d'abord à donner raison à Conspiracy Watch. Chaque constat grave passe en plus par une contre-expertise où un agent joue l'avocat de Conspiracy Watch. Seul ce qui résiste est publié.
-7. **Nous corriger.** Chaque correction est datée et visible sur la fiche concernée.
+7. **Citer exactement.** Avant chaque mise en ligne, un contrôle automatique vérifie que les passages attribués à Conspiracy Watch se trouvent mot pour mot dans son texte. Ce contrôle date du 19 décembre 2026 : ce jour-là, 268 citations inexactes ou mêlées à une remarque de notre part ont été corrigées. Aucun constat n'a été retiré et aucun chiffre n'a changé. Les liens morts, affichés sous « Lien en cause », ne passent pas par ce contrôle.
+8. **Nous corriger.** Chaque correction est datée et visible sur la fiche concernée.
 
 ### Qui vérifie
 
@@ -66,6 +67,7 @@ site/
   build.py                    générateur du site statique, à partir du registre
   statistiques.py             statistiques du corpus (liens cités, notoriété des fiches)
   recalculer_chiffres.py      recalcul public des chiffres de double lecture et du kappa
+  controle_citations.py       contrôle des citations, bloquant avant la mise en ligne
   worker.js                   Cloudflare Worker : dépôt des contributions des lecteurs
   wrangler.example.jsonc      configuration de déploiement (identifiants à remplacer)
   contenu/                    pages rédigées à la main

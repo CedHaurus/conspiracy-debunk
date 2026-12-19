@@ -15,6 +15,7 @@ Ordre obligatoire. Chaque étape est consignée dans un journal de travail daté
 9. **Contrôle automatique avant publication.** Aucun point bloquant n'est toléré :
    - un constat grave publié dont la certitude n'est pas « établi » ;
    - un constat retiré dont le texte affiché n'a pas été réécrit ;
+   - une citation qui ne se retrouve pas mot pour mot dans le texte de Conspiracy Watch (`site/controle_citations.py`). Les textes lus sur une image, dans un encadré ou dans un chapeau sont vérifiés à l'œil et inscrits dans une liste d'exceptions ;
    - des incohérences de date ou de chiffre entre la preuve et la phrase publiée, à trancher ;
    - un procédé publié sur le passage d'une affirmation retirée, à relire ;
    - un problème « établi » dont la seule preuve est Wikipédia ou un extrait de moteur, à relire.
