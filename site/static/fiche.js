@@ -63,3 +63,23 @@
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-ouvert")) b.click(); });
 })();
+
+// Menu à volets : un seul ouvert à la fois ; Échap, clic ailleurs ou sortie au clavier le ferment.
+(function () {
+  const nav = document.getElementById("menu-principal"); if (!nav) return;
+  const boutons = [...nav.querySelectorAll(".volet > button")];
+  const fermer = sauf => boutons.forEach(b => { if (b !== sauf) b.setAttribute("aria-expanded", "false"); });
+  const large = matchMedia("(min-width:901px)");
+  boutons.forEach(b => b.addEventListener("click", () => {
+    const ouvrir = b.getAttribute("aria-expanded") !== "true";
+    fermer(b); b.setAttribute("aria-expanded", String(ouvrir));
+  }));
+  document.addEventListener("click", e => { if (large.matches && !e.target.closest(".volet")) fermer(); });
+  nav.addEventListener("focusout", e => { if (large.matches && e.relatedTarget && !nav.contains(e.relatedTarget)) fermer(); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    const b = boutons.find(x => x.getAttribute("aria-expanded") === "true");
+    if (b) { fermer(); if (large.matches) b.focus(); }
+  });
+  large.addEventListener("change", () => fermer());
+})();

@@ -368,12 +368,54 @@ if ECH:
 HISTORIQUE_WAYBACK = "https://web.archive.org/web/20261128110415/https://conspiracydebunk.info/"
 
 # ---------------------------------------------------------------- gabarit
-NAV = [("/", "Accueil"), ("/fiches/", "Les fiches"), ("/articles/", "Les articles"), ("/nouveaux/", "Nouveaux textes"), ("/regles/", "Les règles de CW"), ("/face-cachee/", "La face cachée"), ("/presse/", "CW et la presse"), ("/statistiques/", "Statistiques"),
-       ("/methode/", "Méthode"), ("/donnees/", "Données"), ("/participer/", "Participer")]
+# Menu à volets et pied de page : une seule liste, pour que toutes les pages soient dans les deux.
+MENU = [
+    ("Les vérifications", "Chaque texte de Conspiracy Watch relu affirmation par affirmation, sources à l'appui.", [
+        ("/fiches/", "Les fiches", "Personnalités, médias et notions : ce que CW en dit, et ce qui tient."),
+        ("/articles/", "Les articles", "Analyses, éditos et revues de presse vérifiés un par un."),
+        ("/nouveaux/", "Nouveaux textes", "Ce que CW a publié depuis notre copie du 25 novembre 2026."),
+        ("/textes/", "Rechercher un texte", "Par mot-clé, par nom ou par adresse de la page de CW."),
+        ("/statistiques/", "Statistiques", "Ses sources, les personnes citées, les taux d'erreurs."),
+    ]),
+    ("Les modifications", "Ce que Conspiracy Watch corrige, retire ou réécrit, et ce qu'il en dit au lecteur.", [
+        ("/modifications/suivi/", "Depuis notre mise en ligne", "Le suivi des textes modifiés ou supprimés depuis le 25 novembre 2026."),
+        ("/modifications/", "Au fil des années", "Les anciennes versions comparées : ce qui a changé sans être signalé."),
+    ]),
+    ("Enquêtes sur CW", "Qui est Conspiracy Watch, qui le finance, qui le cite, et ce qu'il répond.", [
+        ("/face-cachee/", "La face cachée", "Financements, équipe et liens de Conspiracy Watch."),
+        ("/regles/", "Les règles de CW", "Ses propres principes, comparés à ce qu'il publie."),
+        ("/presse/", "CW et la presse", "Comment les médias le citent, et les erreurs qu'ils reprennent."),
+        ("/certification-ifcn/", "La certification IFCN", "CW n'est pas certifié : ce que répond le réseau international."),
+        ("/questions/", "Nos questions à CW", "La lettre envoyée à Conspiracy Watch le 27 novembre 2026."),
+        ("/reponse-tristan-mendes-france/", "Réponse à Tristan Mendès France", "Son « débunk » de notre travail, argument par argument."),
+    ]),
+    ("Méthode et données", "Tout est public et contrôlable : la méthode, les preuves et les données.", [
+        ("/methode/", "Méthode", "Comment chaque constat est vérifié, relu, puis publié."),
+        ("/preuves/", "Preuves et archives", "Copies de pages, empreintes et horodatage."),
+        ("/donnees/", "Données ouvertes", "Tous les constats à télécharger, sous licence libre."),
+        ("/participer/", "Les contributeurs", "Les vérifications sont closes : merci aux lecteurs."),
+    ]),
+]
+_CHEV = '<svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+def menu_html(chemin, actif):
+    ici = chemin if any(chemin == h for _, _, L in MENU for h, _, _ in L) else actif
+    h_ = []
+    for n, (nom, intro, L) in enumerate(MENU, 1):
+        dedans = any(h == ici for h, _, _ in L)
+        liens = "".join(f'<li><a href="{h}"{" aria-current=" + chr(34) + "page" + chr(34) if h == ici else ""}><b>{e(t)}</b><span>{e(d)}</span></a></li>' for h, t, d in L)
+        h_.append(f'<li class="volet{" ici" if dedans else ""}"><button type="button" aria-expanded="false" aria-controls="volet-{n}">{e(nom)}{_CHEV}</button>'
+                  f'<div class="panneau" id="volet-{n}"><p class="intro">{e(intro)}</p><ul>{liens}</ul></div></li>')
+    return "".join(h_)
+def pied_html():
+    # 1re colonne : vérifications et modifications ; puis enquêtes ; puis méthode
+    cols = [("Vérifications", MENU[0][2]), ("Modifications", MENU[1][2]), ("Enquêtes sur CW", MENU[2][2]), ("Méthode et données", MENU[3][2])]
+    bloc = lambda t, L: f'<h4>{e(t)}</h4><ul>' + "".join(f'<li><a href="{h}">{e(x)}</a></li>' for h, x, _ in L) + "</ul>"
+    return (f'<nav aria-label="Vérifications et modifications">{bloc(*cols[0])}{bloc(*cols[1])}</nav>'
+            f'<nav aria-label="Enquêtes sur CW">{bloc(*cols[2])}</nav><nav aria-label="Méthode et données">{bloc(*cols[3])}</nav>')
 
 def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_head="", og="og.png", og_alt=None, robots_page=None):
     canon = SITE + chemin
-    nav = "".join(f'<li><a href="{h}"{" aria-current=\"page\"" if h == actif else ""}>{l}</a></li>' for h, l in NAV)
+    nav = menu_html(chemin, actif)
     robots = "noindex, nofollow" if MAQUETTE else (robots_page or "index, follow, max-image-preview:large, max-snippet:-1")
     if robots_page: NOINDEX.add(chemin)
     alt_md = f'<link rel="alternate" type="text/markdown" href="{md}">' if md else ""
@@ -424,7 +466,7 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
     <button class="bouton-menu" type="button" aria-expanded="false" aria-controls="menu-principal"><span class="burger" aria-hidden="true"></span><span class="lib-menu">Menu</span></button>
     <div class="nav-droite" id="recherche-entete"><form class="recherche-site" action="/textes/" method="get" role="search"><input type="search" name="q" minlength="3" required placeholder="Mot-clé ou adresse CW" aria-label="Rechercher dans le site, ou coller l’adresse d’un article de Conspiracy Watch (3 caractères minimum)"><button type="submit" aria-label="Lancer la recherche"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></form><p class="maj">Mise à jour le {MAJ}</p></div>
   </div>
-  <nav class="principal" id="menu-principal" aria-label="Navigation principale"><ul>{nav}</ul></nav>
+  <nav class="principal" id="menu-principal" aria-label="Navigation principale"><ul class="menu-niveau1">{nav}<li class="soutien"><a href="{TIPEEE}" rel="noopener" target="_blank">Soutenir</a></li></ul></nav>
 </div></header>
 <main>
 {corps}
@@ -434,8 +476,7 @@ def page(chemin, titre, desc, corps, *, md=None, jsonld=None, actif=None, extra_
   <div class="pied-cols">
     <div class="pied-marque"><a href="/"><img src="/img/logo.webp" width="1200" height="444" alt="Conspiracy Debunk, accueil" loading="lazy"></a>
       <p>Contre-vérification indépendante des publications de Conspiracy Watch, affirmation par affirmation, sources à l'appui.</p></div>
-    <nav aria-label="Le site"><h4>Le site</h4><ul><li><a href="/fiches/">Les fiches</a></li><li><a href="/articles/">Les articles</a></li><li><a href="/nouveaux/">Nouveaux textes</a></li><li><a href="/regles/">Les règles de CW</a></li><li><a href="/face-cachee/">La face cachée</a></li><li><a href="/presse/">CW et la presse</a></li></ul></nav>
-    <nav aria-label="Transparence"><h4>Transparence</h4><ul><li><a href="/methode/">Méthode</a></li><li><a href="/questions/">Nos questions à CW</a></li><li><a href="/certification-ifcn/">CW et la certification IFCN</a></li><li><a href="/reponse-tristan-mendes-france/">Réponse à Tristan Mendès France</a></li><li><a href="/modifications/">Modifications</a></li><li><a href="/modifications/suivi/">Modifié depuis Conspiracy Debunk</a></li><li><a href="/preuves/">Preuves et archives</a></li><li><a href="/donnees/">Données ouvertes</a></li></ul></nav>
+    {pied_html()}
     <nav aria-label="Informations"><h4>Informations</h4><ul><li><a href="/mentions-legales/">Mentions légales</a></li><li><a href="/mentions-legales/#droit-de-reponse">Droit de réponse</a></li><li><a href="mailto:contact@conspiracydebunk.info">Contact</a></li><li><a href="{TIPEEE}" rel="noopener" target="_blank">Soutenir sur Tipeee</a></li><li><a href="/llms.txt">Pour les IA</a></li></ul></nav>
   </div>
   <div class="pied-bas"><span>© {AUJ[:4]} Conspiracy Debunk · Un site de <a href="https://christopheboutry.com/" rel="author">Christophe Boutry</a></span><span>Données sous licence CC BY 4.0 · <a href="https://github.com/CedHaurus/conspiracy-debunk">Code et protocole sur GitHub</a></span></div>
@@ -461,6 +502,7 @@ def _empreinte(html):
     html = re.sub(r'<p class="maj">.*?</p>', "", html)
     html = re.sub(r"\?v=[0-9a-zA-Z]+", "", html)
     html = re.sub(r"© \d{4}", "", html)
+    html = re.sub(r'<header class="site">.*?</header>|<footer class="site">.*?</footer>', "", html, flags=re.S)  # menu et pied de page : pas un changement de contenu
     return hashlib.sha1(html.encode("utf-8")).hexdigest()
 def ecrire(chemin_rel, contenu):
     if chemin_rel.endswith("/") and contenu.lstrip().startswith("<!doctype html>"): EMPREINTES[chemin_rel] = _empreinte(contenu)
