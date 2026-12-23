@@ -41,7 +41,7 @@ Chaque chiffre renvoie, sur le site, aux fiches qui le prouvent.
 5. **Relever les procédés** à part : amalgame, intention prêtée, omission d'un élément favorable, qualification non démontrée.
 6. **Confirmer deux fois.** Chaque problème est repris par une seconde lecture contradictoire, faite par un autre agent qui cherche d'abord à donner raison à Conspiracy Watch. Chaque constat grave passe en plus par une contre-expertise où un agent joue l'avocat de Conspiracy Watch. Seul ce qui résiste est publié.
 7. **Citer exactement.** Avant chaque mise en ligne, un contrôle automatique vérifie que les passages attribués à Conspiracy Watch se trouvent mot pour mot dans son texte. Ce contrôle date du 19 décembre 2026 : ce jour-là, 268 citations inexactes ou mêlées à une remarque de notre part ont été corrigées. Aucun constat n'a été retiré et aucun chiffre n'a changé. Les liens morts, affichés sous « Lien en cause », ne passent pas par ce contrôle.
-8. **Nous corriger.** Chaque correction est datée et visible sur la fiche concernée.
+8. **Nous corriger.** Chaque correction est datée et visible sur la fiche concernée. Depuis le 23 décembre 2026, un constat retiré reste affiché sur la fiche, avec la date et la raison du retrait. Ce jour-là, 43 constats ont été retirés, 42 reformulés et 49 ajoutés après une nouvelle relecture ; les pourcentages de l'édition en vigueur n'ont pas été recalculés.
 
 ### Qui vérifie
 

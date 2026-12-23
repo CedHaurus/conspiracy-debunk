@@ -137,6 +137,8 @@ procs = [p for p in procs_tous if p["texte_id"] in CORPUS_IDS]
 # Tout constat publié vient du registre, après seconde lecture : aucun ajout hors registre.
 for m in MODIFS:  # seules les copies publiques (Wayback) sont affichées ; les chemins internes restent privés
     m["caps"] = re.findall(r"https?://[^\s\"',\]]+", m.get("captures") or "")
+_rt = os.path.join(PROJET, "publication", "retraits.json")  # constats retirés après publication : {id: {date, motif}}
+RETRAITS = json.load(open(_rt, encoding="utf-8")) if os.path.exists(_rt) else {}
 # constats corrigés par CW après signalement (lot SUIVI : « aff. 7652 »)
 CORRIGE = {}
 for m in MODIFS:
@@ -813,6 +815,11 @@ for t in fiches:
   <div class="constat"><h4>Notre constat</h4><p>{e(p['formulation_publication'])}</p></div></article>""" for p in P)
     M_ = mod_par.get(t["id"], [])
     mod_html = ('<h2 id="modifications">Modifications par Conspiracy Watch</h2><p class="sous-procedes">Comparaison de la page actuelle avec ses anciennes versions (Wayback Machine et notre suivi). Ces constats ne sont pas comptés comme des erreurs. <a href="/modifications/">Voir toutes les modifications</a>.</p>' + "".join(bloc_modif(m) for m in M_)) if M_ else ""
+    # nos propres corrections, datées et visibles sur la fiche (publication/retraits.json)
+    ret_ = [(a, RETRAITS[str(a["id"])]) for a in aff_par.get(t["id"], []) if str(a["id"]) in RETRAITS and not a["pub"]]
+    html_ret = ('<h2 id="constats-retires">' + ("Constats retirés" if len(ret_) > 1 else "Constat retiré") + '</h2>' + "".join(
+        f'<article class="affirmation"><div class="constat"><h4>Constat retiré le {date_fr(r_["date"])}</h4><p>{e(r_["motif"])}</p></div>'
+        f'<p>Passage concerné : « {e(a["extrait"] or "")} »</p><p>{e(a["ce_qui_est_vrai"] or "")}</p></article>' for a, r_ in ret_)) if ret_ else ""
     n_ex = sum(1 for a in A if a["verdict"] == "exact")
     url_abs = SITE + chemin
     resume_partage = (probl[0]["formulation_publication"] if probl else f"aucun problème confirmé sur {len(A)} affirmations vérifiées.")
@@ -835,7 +842,7 @@ for t in fiches:
   {bloc_preuve(t)}
 </div>
 <div class="etroit">
-  {'<h2>Les problèmes relevés</h2>' + ''.join(bloc_aff(a) for a in probl) if probl else ''}
+  {'<h2>Les problèmes relevés</h2>' + ''.join(bloc_aff(a) for a in probl) if probl else ''}{html_ret}
   {'<h2 id="procedes">Procédés rhétoriques</h2><p class="sous-procedes">Procédés de présentation confirmés par une seconde lecture contradictoire. Ils ne sont pas comptés comme des erreurs.</p>' + proc_html if P else ''}
   {mod_html}
   {bloc_wiki(t)}
@@ -849,6 +856,8 @@ for t in fiches:
     for a in probl + autres:
         md += [f"### {LIB_VERDICT.get(a['verdict'], a['verdict'])}" + (f" ({a['gravite']})" if a['gravite'] else ""), "",
                f"> {a['extrait']}", ""] + ([f"Repère : {repere(a, 'affirmations')}.", ""] if repere(a, "affirmations") else []) + [(a.get("formulation_publication") or "") if a["pub"] else "", "", a["ce_qui_est_vrai"] or "", "", f"Sources : {a['preuves'] or '—'}", ""]
+    for a, r_ in ret_:
+        md += [f"### Constat retiré le {date_fr(r_['date'])}", "", f"> {a['extrait']}", "", r_["motif"], "", a["ce_qui_est_vrai"] or "", ""]
     if P:
         md += ["## Procédés rhétoriques", ""] + [f"- **{p['procede_retenu'] or p['procede']}** : {("« " + p['extrait'] + " »") if p['extrait'] else ""}{(" (" + repere(p, "procedes") + ")") if repere(p, "procedes") else ""} — {p['formulation_publication']}" for p in P]
     if M_:
